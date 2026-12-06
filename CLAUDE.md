@@ -13,16 +13,24 @@ Este archivo está pensado para que un asistente (Claude Code) instale y verifiq
 
 1. **Evaluar el equipo.** Ejecutar `servidor/probar-laptop.sh` (Linux o Git Bash) o `servidor/PROBAR-LAPTOP.bat` (Windows). Detalles en [docs/PROBAR-LAPTOP.md](docs/PROBAR-LAPTOP.md).
 2. **Instalar.** En `servidor/`: `./instalar.sh`. Descarga Java 17, Fabric y los mods con verificación SHA-512, y copia los mods de `servidor/mods-incluidos/`. Resultado esperado: 0 errores y 282 mods.
-3. **Configurar.** Se crea `servidor/config.env` desde `config.env.example`. Ajustar `RAM_MAX`, `RAM_MIN`, `VIEW_DISTANCE`, `SIMULATION_DISTANCE` y `MAX_JUGADORES` según la recomendación del paso 1. Dejar `JUGADORES`, `ADMINS` y `PLAYIT_*` al usuario.
+3. **Configurar.** Se crea `servidor/config.env` desde `config.env.example`. No fijar `RAM_MAX`, `RAM_MIN`, `VIEW_DISTANCE` ni `SIMULATION_DISTANCE` por criterio propio: usar tal cual lo que genere `probar-laptop` en el paso 1 y registrarlo. `JUGADORES`, `ADMINS` y `PLAYIT_*` los define el usuario.
 4. **Conexión.** Elegir UPnP o playit según [docs/GUIA-SERVIDOR.md](docs/GUIA-SERVIDOR.md).
 5. **Iniciar.** `./iniciar.sh` (o `PANEL.bat` y desde el panel). La primera carga puede tardar varios minutos.
 6. **Verificar.** Dejar el servidor 15 minutos sin jugadores y revisar CPU (¿sostiene la frecuencia?) y RAM libre. Pregenerar el mundo con `PREGENERAR.bat` antes de jugar.
 
-## Criterios
+## Prueba de rendimiento por LAN
 
-- Mínimo práctico: 8 GB de RAM con `RAM_MAX=6G`; recomendado 16 GB.
-- Con menos de 10 GB de RAM: `VIEW_DISTANCE=6`, `SIMULATION_DISTANCE=4`, máximo 4 o 5 jugadores.
-- El resultado del benchmark es orientativo: es una prueba corta y sintética. Manda la prueba con el servidor corriendo.
+Objetivo: observar cómo se comporta el equipo con la configuración que genera el script, sin ajustes manuales.
+
+1. Ejecutar `probar-laptop` y guardar la salida completa, incluida la configuración recomendada.
+2. Instalar (paso 2) y copiar a `config.env` exactamente esos valores.
+3. `CONEXION=lan`. Obtener la IP local con `hostname -I` y entregarla al usuario junto con el puerto. Si `ufw` está activo, abrir 25565/tcp y 24454/udp.
+4. Iniciar el servidor y registrar el tiempo de carga.
+5. Con el servidor en reposo 15 minutos, registrar cada 5 minutos: frecuencia de CPU, uso de CPU, RAM usada y libre (`htop`, `free -h`).
+6. Si el usuario se conecta, registrar TPS, lag y RAM libre mientras explora.
+7. Entregar un resumen con los números, sin interpretar más allá de lo medido.
+
+El resultado del benchmark es orientativo: es una prueba corta y sintética.
 
 ## Documentación
 

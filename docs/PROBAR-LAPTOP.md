@@ -30,6 +30,10 @@ Duración: unos 40 s. Durante la prueba no debe usarse el equipo y, en portátil
 3. En el Administrador de tareas, comprobar la frecuencia de CPU y la RAM libre.
 4. Si la RAM libre queda por debajo de 1 GB o la frecuencia cae de forma marcada, reducir `VIEW_DISTANCE` y `MAX_JUGADORES`, o ampliar la RAM.
 
-## Resultado de referencia
+## Registro de pruebas
 
-Portátil con Intel Core i5-7Y54 (2 núcleos, 4 hilos) y 7,9 GB de RAM: la prueba rindió por encima de la referencia, sin pérdida en la fase sostenida de 25 s. Limitante: RAM. Configuración propuesta: `RAM_MAX=6G`, `VIEW_DISTANCE=6`, `SIMULATION_DISTANCE=4`, máximo 4 o 5 jugadores; con 16 GB, `VIEW_DISTANCE=8`.
+Cada prueba se anota con: equipo, RAM, salida del script, configuración que generó, tiempo de carga del servidor y mediciones en reposo y con jugador. Los valores de RAM y distancias no se fijan antes de medir.
+
+| Equipo | RAM | Resultado del script | Servidor en reposo | Con jugador |
+|---|---|---|---|---|
+| Portátil i5-7Y54 (2 núcleos, 4 hilos), Zorin OS, LAN | 8 GB (no ampliable) | pendiente | pendiente | pendiente |
