@@ -123,7 +123,12 @@ Reduce el lag al explorar. Tiene **candado**: solo funciona con `MODPACK_CERRADO
 
 1. `MODPACK_CERRADO=true` y ajuste `PREGEN_RADIO` (1500 por defecto).
 2. De noche y sin jugadores, `PREGENERAR.bat`. Se apaga solo al terminar.
-3. Si cambia algún mod después, el candado lo detecta y se niega a continuar (`--forzar` lo ignora bajo su responsabilidad).
+3. Si cambia algún mod después, el candado lo detecta: al iniciar avisa y al pre-generar se niega a continuar. En ambos casos indica qué mods se agregaron (`+`) o quitaron (`-`) respecto a la pre-generación. Opciones:
+   - **Los mods que cambiaron no tocan el terreno** (skins, comandos, rendimiento, interfaz): `./pregenerar.sh --confirmar` (o `PREGENERAR.bat --confirmar`). Registra los mods actuales como vigentes sin regenerar nada.
+   - **Alguno cambia biomas, estructuras o minerales:** respalde y borre la carpeta del mundo para pre-generar de cero.
+   - `--forzar` pre-genera sobre lo existente bajo su responsabilidad (mezcla terreno viejo y nuevo).
+
+   El registro queda en `servidor/monitor/`: `pregen.txt` (estado), `pregen-mods.txt` (lista de mods vigente) y `pregen-historial.txt` (cada pre-generación y confirmación con sus cambios).
 
 ## 6. Mantenimiento
 

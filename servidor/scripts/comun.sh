@@ -139,4 +139,6 @@ baner(){
 
 # Firma corta de los mods del servidor (nombre + tamano de cada jar). Si cambia un mod, cambia la firma.
 # El panel (monitor.py) calcula lo mismo: debe dar el mismo resultado.
-firma_mods(){ ( cd "$RAIZ/mods" 2>/dev/null && for f in *.jar; do [ -f "$f" ] && echo "$f $(stat -c %s "$f")"; done | LC_ALL=C sort | sha256sum | cut -c1-16 ); }
+# lista_mods: una linea "nombre tamano" por jar, ordenada; es lo que resume la firma y lo que se guarda al pre-generar.
+lista_mods(){ ( cd "$RAIZ/mods" 2>/dev/null && for f in *.jar; do [ -f "$f" ] && echo "$f $(stat -c %s "$f")"; done | LC_ALL=C sort ); }
+firma_mods(){ [ -d "$RAIZ/mods" ] || return 0; lista_mods | sha256sum | cut -c1-16; }
