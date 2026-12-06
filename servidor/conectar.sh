@@ -8,7 +8,18 @@
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/comun.sh"
 cargar_config
 
-ip_local(){ ipconfig 2>/dev/null | tr -d '\r' | sed -n 's/.*IPv4[^:]*: *//p' | grep -E '^(192\.168|10\.)' | head -1 || hostname -I 2>/dev/null | awk '{print $1}'; }
+# IP de la red de casa: la del adaptador con puerta de enlace (evita adaptadores virtuales como vEthernet de Hyper-V o WSL).
+ip_local(){
+  local ip=
+  if es_windows; then
+    ip="$(powershell -NoProfile -Command "(Get-NetIPConfiguration | Where-Object { \$_.IPv4DefaultGateway -and \$_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1).IPv4Address.IPAddress" 2>/dev/null | tr -d '\r' | head -1)"
+    [ -n "$ip" ] || ip="$(ipconfig 2>/dev/null | tr -d '\r' | sed -n 's/.*IPv4[^:]*: *//p' | grep -E '^(192\.168|10\.)' | head -1)"
+  else
+    ip="$(ip route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1)"
+    [ -n "$ip" ] || ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
+  fi
+  echo "$ip"
+}
 ip_publica(){ curl -s --max-time 6 https://api.ipify.org; }
 playit_exe(){ if es_windows; then echo _playit/playit.exe; else echo _playit/playit; fi; }
 playit_corriendo(){ if es_windows; then tasklist 2>/dev/null | grep -qi 'playit.exe'; else pgrep -x playit >/dev/null 2>&1; fi; }

@@ -46,6 +46,7 @@ La prueba imprime la configuración recomendada (`RAM_MAX`, distancias, jugadore
 |---|---|
 | Servidor + panel web | `INICIAR.bat` (panel en `http://127.0.0.1:8765`) |
 | Solo consola (sin panel, sin Python) | `INICIAR-CONSOLA.bat` |
+| Estado sin navegador | `MONITOR-CONSOLA.bat` (ver sección 3.1) |
 | Solo el panel | `PANEL.bat` (desde ahí enciende, reinicia o apaga el servidor y programa horarios) |
 | Respaldo manual | `RESPALDO.bat` (el panel también respalda según actividad) |
 | Agregar jugador | `./agregar-jugador.sh Nombre` o editar `JUGADORES=` |
@@ -55,6 +56,27 @@ En la laptop: plan de energía "Alto rendimiento", sin suspensión y conectada a
 
 El panel permite: encender/reiniciar/apagar (con cuenta atrás y avisos en el juego), horarios semanales y cierres puntuales,
 mensaje "Cerrado" para quien entre con el servidor apagado, consola, registro y respaldos inteligentes.
+
+### 3.1 Vía sin Python (equipos con poca RAM)
+
+El panel requiere Python 3 y un navegador. En equipos de 8 GB conviene prescindir de ambos y administrar todo con `.bat`/`.sh`:
+
+| Función | Sin Python |
+|---|---|
+| Iniciar y detener | `INICIAR-CONSOLA.bat`; se detiene escribiendo `stop` en esa ventana. |
+| Conexión (UPnP/playit) | Se abre al iniciar y se cierra al detener, según `CONEXION`. |
+| Estado | `MONITOR-CONSOLA.bat [segundos]`: estado, jugadores, avisos de lag, CPU, frecuencia, RAM libre y paginación. Lee `logs/latest.log` y contadores de Windows; no usa RCON ni abre puertos. |
+| TPS en detalle | Dentro del juego (operador): `/spark tps` y `/spark health`. |
+| Respaldo | `RESPALDO.bat` con el servidor detenido (copia completa en `respaldos/`). |
+| Jugadores | `JUGADORES=` en `config.env` o `./agregar-jugador.sh Nombre`. |
+
+Sin Python **no** están disponibles: horarios automáticos, mensaje "Cerrado", respaldos incrementales, la base de datos de rendimiento ni la consola web.
+
+`INICIAR.bat` también funciona sin Python: si el panel no arranca, avisa y se encarga de abrir y cerrar la conexión igual que `INICIAR-CONSOLA.bat`.
+
+Lectura del monitor: una paginación sostenida de miles de páginas/s o una RAM libre por debajo de 0.5 GB indican que el equipo usa el disco como memoria; en ese estado aparecen avisos "Can't keep up" y tirones en el juego.
+
+Al detener el servidor, si Java no termina en 60 s después de guardar el mundo ("All dimensions are saved"), `iniciar.sh` lo cierra y lo trata como apagado normal (sin auto-reinicio). El plazo se ajusta con `APAGADO_TIMEOUT` en `config.env`.
 
 ## 4. Conexión para jugar desde fuera de casa
 
@@ -84,9 +106,9 @@ Si usa el plan gratuito, la dirección puede cambiar o el túnel caducar si se d
 2. `./conectar.sh info` indica si hay CGNAT: si la IP del router no coincide con su IP pública, **UPnP no servirá**; use playit.
 3. `./conectar.sh upnp` abre TCP 25565 y UDP 24454 en el router; `./conectar.sh cerrar` los cierra.
 4. Los amigos usan su IP pública `IP:25565` (puede cambiar al reiniciar el módem).
-5. Permita Java en el firewall de Windows (redes privadas y públicas) la primera vez.
+5. Permita Java en el firewall de Windows la primera vez, **solo en redes privadas**, con la red de casa configurada como Privada. El tráfico que llega por el router entra por ese adaptador, así que no hace falta permitir redes públicas.
 
-> En el router de esta casa UPnP **no respondió** en la prueba. Si falla, abra los puertos a mano (TCP 25565 y UDP 24454) o use playit.
+> Que UPnP funcione depende del router: algunos lo traen desactivado o no responden. Si `./conectar.sh info` indica que no responde, actívelo en el router, abra los puertos a mano (TCP 25565 y UDP 24454) o use playit.
 
 ### Opción C — Ambos
 `CONEXION=ambos` intenta las dos a la vez. `./conectar.sh direcciones` muestra qué dirección dar a cada jugador.
