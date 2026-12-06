@@ -94,6 +94,22 @@ def _guardar(p, d):
     os.replace(tmp, p)
 
 
+def _estado_guardado(raiz, db=None):
+    """Config y estado de los respaldos: de la base SQLite (otero.db) o, si no existe, del respaldos.json antiguo."""
+    try:
+        if db is None:
+            import datos
+            ruta = os.path.join(raiz, 'monitor', 'otero.db')
+            db = datos.Datos(ruta) if os.path.isfile(ruta) else None
+        if db is not None:
+            d = db.ajuste('respaldos')
+            if d is not None:
+                return d
+    except Exception:
+        pass
+    return _leer(os.path.join(raiz, 'monitor', 'respaldos.json'), {})
+
+
 def hay_cambios(raiz, mundo, desde_ts):
     """True si algun archivo del mundo cambio despues de desde_ts (sale al primero que encuentre)."""
     base = os.path.join(raiz, mundo)
@@ -118,7 +134,7 @@ def trabajo(raiz, mundo, motivo, forzar_completo=False):
     idx_path, snap_path = os.path.join(dest, 'indice.json'), os.path.join(dest, 'snapshot.json')
     idx = _leer(idx_path, [])
     snap = _leer(snap_path, {})
-    cfg = dict(CONFIG_BASE, **_leer(os.path.join(raiz, 'monitor', 'respaldos.json'), {}).get('cfg', {}))
+    cfg = dict(CONFIG_BASE, **_estado_guardado(raiz).get('cfg', {}))
     ahora = time.time()
     actual = _mundo_archivos(base)
 
@@ -225,7 +241,8 @@ class Respaldos:
         self.mon = os.path.join(self.raiz, 'monitor')
         os.makedirs(self.mon, exist_ok=True)
         self.lock = threading.RLock()
-        st = _leer(os.path.join(self.mon, 'respaldos.json'), {})
+        self.db = ctx.get('db')
+        st = _estado_guardado(self.raiz, self.db) if self.db else _leer(os.path.join(self.mon, 'respaldos.json'), {})
         self.cfg = dict(CONFIG_BASE, **st.get('cfg', {}))
         self.est = dict(ultimo=st.get('ultimo'), actividad_min=st.get('actividad_min', 0.0), se_vacio=None, pospuesto_desde=None)
         self.ocupado = False
@@ -240,7 +257,11 @@ class Respaldos:
 
     # ---------- persistencia ----------
     def _guardar(self):
-        _guardar(os.path.join(self.mon, 'respaldos.json'), dict(cfg=self.cfg, ultimo=self.est['ultimo'], actividad_min=self.est['actividad_min']))
+        d = dict(cfg=self.cfg, ultimo=self.est['ultimo'], actividad_min=self.est['actividad_min'])
+        if self.db:
+            self.db.guardar_ajuste('respaldos', d)
+        else:
+            _guardar(os.path.join(self.mon, 'respaldos.json'), d)
 
     def set_cfg(self, nuevo):
         with self.lock:

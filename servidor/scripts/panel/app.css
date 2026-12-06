@@ -200,6 +200,14 @@
 
   .tile .num { display: block; font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 2px 0 8px; }
   .tile[data-tone="warn"] .num { color: var(--warn); } .tile[data-tone="bad"] .num { color: var(--bad); } .tile[data-tone="ok"] .num { color: var(--ok); }
+  .met-ctl { display: flex; gap: var(--s3); flex-wrap: wrap; }
+  .card-head.wrap { flex-wrap: wrap; }
+  .met-wrap { position: relative; }
+  .chart.tall { height: 260px; }
+  .met-tip { position: absolute; top: 6px; pointer-events: none; z-index: 2; min-width: 150px; padding: 8px 10px; font-size: 12px; line-height: 1.5;
+    background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); box-shadow: var(--shadow); font-variant-numeric: tabular-nums; }
+  .met-tip b { display: block; margin-bottom: 2px; }
+  .legend .sw.c { background: var(--brand-a); } .legend .sw.d { background: var(--info); } .legend .sw.e { background: var(--warn); }
   .spark, .chart { width: 100%; display: block; }
   .spark { height: 48px; } .chart { height: 220px; }
   .legend { display: flex; gap: var(--s4); color: var(--muted); font-size: 12.5px; margin-top: 8px; }

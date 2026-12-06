@@ -126,6 +126,19 @@
             <ul class="tips" id="tips"></ul>
           </article>
 
+          <article class="card s12" id="cardMet">
+            <div class="card-head wrap">
+              <h3>Rendimiento en el tiempo</h3>
+              <div class="met-ctl">
+                <div class="seg" id="metM" role="group" aria-label="Métrica"><button type="button" data-m="cpu" class="on">CPU</button><button type="button" data-m="ram">RAM</button><button type="button" data-m="jug">Jugadores</button></div>
+                <div class="seg" id="metR" role="group" aria-label="Rango de tiempo"><button type="button" data-r="1h">1 h</button><button type="button" data-r="6h">6 h</button><button type="button" data-r="24h" class="on">24 h</button><button type="button" data-r="7d">7 d</button><button type="button" data-r="30d">30 d</button></div>
+              </div>
+            </div>
+            <div class="met-wrap"><canvas id="cvMet" class="chart tall" width="1100" height="260" aria-label="Gráfica de rendimiento"></canvas><div id="metTip" class="met-tip" hidden></div></div>
+            <div class="legend" id="metLeg"></div>
+            <p class="muted small" id="metSum">Cargando…</p>
+          </article>
+
           <article class="card s12">
             <div class="card-head"><h3>Actividad reciente</h3><span class="muted small" id="feedInfo"></span></div>
             <ul class="feed" id="feed"></ul>

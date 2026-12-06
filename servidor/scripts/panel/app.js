@@ -99,6 +99,78 @@ function lineas(cv, series, max, ejes) {
   });
 }
 
+/* ---------- rendimiento en el tiempo (datos de SQLite: /api/metricas) ---------- */
+const MET = {
+  cpu: { u: '%', max: () => 100, series: [{ k: 'cpu_srv', nom: 'Servidor', c: '--brand-a', cls: 'c', f: p => p.cpu_srv }, { k: 'cpu_pc', nom: 'PC completa', c: '--info', cls: 'd', f: p => p.cpu_pc }] },
+  ram: {
+    u: ' GB', max: (pts) => Math.ceil(Math.max(...pts.map(p => p.ram_total || 0), 4)),
+    series: [{ k: 'ram_srv', nom: 'Servidor (usada)', c: '--brand-a', cls: 'c', f: p => p.ram_srv == null ? null : +(p.ram_srv / 1024).toFixed(2) },
+      { k: 'ram_pc', nom: 'PC (usada)', c: '--info', cls: 'd', f: p => p.ram_total == null || p.ram_libre == null ? null : +(p.ram_total - p.ram_libre).toFixed(2) }]
+  },
+  jug: { u: '', max: (pts) => Math.max(4, ...pts.map(p => p.jugadores || 0)), series: [{ k: 'jugadores', nom: 'Jugadores conectados', c: '--brand-b', cls: 'a', f: p => p.jugadores }] }
+};
+S.metM = 'cpu'; S.metR = '24h'; S.met = null; S.metT = 0;
+function fmtEje(t, rango) {
+  const d = new Date(t * 1000);
+  return (rango === '7d' || rango === '30d') ? d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) : d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+}
+function dibujarMet(hover) {
+  const cv = $('#cvMet'), d = S.met; if (!cv || !d) return;
+  const c = lienzo(cv); if (!c) return; const { g, w, h } = c, m = MET[S.metM], pl = 44, pb = 22, pt = 6, pr = 8;
+  const pts = d.puntos, max = m.max(pts), span = Math.max(1, d.hasta - d.desde);
+  const X = t => pl + (w - pl - pr) * (t - d.desde) / span, Y = v => pt + (h - pt - pb) * (1 - Math.min(v, max) / max);
+  g.font = '11px system-ui'; g.fillStyle = css('--muted'); g.strokeStyle = css('--line'); g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const y = pt + (h - pt - pb) * i / 4; g.beginPath(); g.moveTo(pl, y); g.lineTo(w - pr, y); g.stroke(); g.fillText((max * (1 - i / 4)).toFixed(max < 10 ? 1 : 0), 4, y + 4); }
+  for (let i = 0; i <= 5; i++) { const t = d.desde + span * i / 5; g.textAlign = i === 0 ? 'left' : i === 5 ? 'right' : 'center'; g.fillText(fmtEje(t, S.metR), X(t), h - 6); }
+  g.textAlign = 'left';
+  m.series.forEach((s, si) => {
+    const col = css(s.c), tramos = []; let seg = null, prev = null;
+    pts.forEach(p => {
+      const v = s.f(p);
+      if (v == null || (prev != null && p.t - prev > d.tramo * 3)) { seg = null; }
+      if (v == null) { prev = null; return; }
+      if (!seg) { seg = []; tramos.push(seg); }
+      seg.push([X(p.t), Y(v)]); prev = p.t;
+    });
+    tramos.forEach(t => {     // relleno aparte (solo la primera serie) y luego la línea, para no dibujar bordes verticales
+      if (si === 0 && t.length > 1) { g.beginPath(); g.moveTo(t[0][0], Y(0)); t.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(t[t.length - 1][0], Y(0)); g.closePath(); g.save(); g.globalAlpha = .12; g.fillStyle = col; g.fill(); g.restore(); }
+      g.beginPath(); g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = 'round'; t.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); if (t.length === 1) g.lineTo(t[0][0] + .1, t[0][1]); g.stroke();
+    });
+  });
+  if (hover != null && pts[hover]) {
+    const p = pts[hover], x = X(p.t); g.strokeStyle = css('--line-strong'); g.beginPath(); g.moveTo(x, pt); g.lineTo(x, h - pb); g.stroke();
+    m.series.forEach(s => { const v = s.f(p); if (v == null) return; g.fillStyle = css(s.c); g.beginPath(); g.arc(x, Y(v), 4, 0, 7); g.fill(); });
+  }
+  S.metGeo = { X, pl, pr, w };
+}
+function resumenMet() {
+  const r = S.met && S.met.resumen, leg = $('#metLeg'), sum = $('#metSum'); if (!r) return;
+  leg.innerHTML = MET[S.metM].series.map(s => `<span><i class="sw ${s.cls}"></i>${s.nom}</span>`).join('');
+  if (!r.muestras) { sum.textContent = 'Todavía no hay datos en este rango: el panel guarda una medición cada 15 s mientras está abierto.'; return; }
+  const f = (v, u = '') => v == null ? '—' : v + u, gb = v => v == null ? '—' : (v / 1024).toFixed(1) + ' GB';
+  sum.textContent = S.metM === 'cpu' ? `CPU del servidor: promedio ${f(r.cpu_srv_prom, ' %')}, pico ${f(r.cpu_srv_max, ' %')} · pico de toda la PC ${f(r.cpu_pc_max, ' %')}`
+    : S.metM === 'ram' ? `RAM del servidor: promedio ${gb(r.ram_srv_prom)}, pico ${gb(r.ram_srv_max)} · mínimo libre en la PC ${f(r.ram_libre_min, ' GB')}`
+      : `Máximo de jugadores a la vez: ${f(r.jugadores_max)} · ${r.muestras} mediciones en el rango`;
+}
+async function cargarMetricas(forzar) {
+  if (!forzar && Date.now() - S.metT < 30000) return; S.metT = Date.now();
+  const d = await api('/api/metricas?rango=' + S.metR); if (d && d.puntos) { S.met = d; dibujarMet(); resumenMet(); }
+}
+$('#metM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.metM = b.dataset.m; $$('#metM button').forEach(x => x.classList.toggle('on', x === b)); dibujarMet(); resumenMet(); });
+$('#metR').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.metR = b.dataset.r; $$('#metR button').forEach(x => x.classList.toggle('on', x === b)); cargarMetricas(true); });
+(() => {
+  const cv = $('#cvMet'), tip = $('#metTip');
+  cv.addEventListener('mousemove', e => {
+    if (!S.met || !S.metGeo || !S.met.puntos.length) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, d = S.met, t = d.desde + (x - S.metGeo.pl) / (S.metGeo.w - S.metGeo.pl - S.metGeo.pr) * (d.hasta - d.desde);
+    let mejor = 0, dist = Infinity; d.puntos.forEach((p, i) => { const k = Math.abs(p.t - t); if (k < dist) { dist = k; mejor = i; } });
+    if (dist > d.tramo * 2) { tip.hidden = true; dibujarMet(); return; }
+    const p = d.puntos[mejor], m = MET[S.metM];
+    tip.innerHTML = `<b>${new Date(p.t * 1000).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</b>` + m.series.map(s => `${s.nom}: ${s.f(p) == null ? '—' : s.f(p) + m.u}`).join('<br>');
+    tip.hidden = false; const ancho = tip.offsetWidth; tip.style.left = Math.min(Math.max(0, S.metGeo.X(p.t) + 12), r.width - ancho - 4) + 'px'; dibujarMet(mejor);
+  });
+  cv.addEventListener('mouseleave', () => { tip.hidden = true; dibujarMet(); });
+})();
+
 /* ---------- estado principal ---------- */
 const FASE = {
   encendido: ['ok', 'En línea'], arrancando: ['info', 'Arrancando…'], cuenta_atras: ['warn', 'Cuenta atrás'], apagando: ['warn', 'Apagando…'],
@@ -193,7 +265,7 @@ function renderInicio(d) {
   if (!c.horario_activo) tips.push(['clock', 'El horario automático está apagado: el servidor solo cambia cuando tú lo pides.']);
   $('#tips').innerHTML = tips.length ? tips.map(([i, t]) => `<li>${ico(i)}<span>${esc(t)}</span></li>`).join('') : `<li class="good">${ico('check')}<span>Todo en orden, sin recomendaciones.</span></li>`;
   $('#feed').innerHTML = (d.eventos || []).slice().reverse().map(e => `<li><time>${esc(e.t)}</time><span class="tag ${esc(e.n)}">${esc(e.n)}</span><span>${esc(e.m)}</span></li>`).join('') || '<li><span></span><span></span><span class="muted">Sin actividad todavía.</span></li>';
-  pintarTimeline();
+  pintarTimeline(); cargarMetricas();
 }
 async function pintarTimeline() {
   if (Date.now() - S.dispT > 60000) { const r = await api('/api/disponibilidad'); if (r && r.buckets) { S.disp = r.buckets; S.dispT = Date.now(); } }
@@ -426,7 +498,7 @@ setInterval(() => {   // el contador del banner corre cada segundo sin consultar
   const c = S.api && S.api.control; if (!c || !c.cuenta) return; c.cuenta.restante = Math.max(0, c.cuenta.restante - 1);
   const b = $('#bCount'); if (b) b.textContent = fmtCuenta(c.cuenta.restante); renderTop(S.api);
 }, 1000);
-setInterval(tick, 5000); document.addEventListener('visibilitychange', tick); addEventListener('resize', () => S.api && S.view === 'inicio' && renderInicio(S.api));
+setInterval(tick, 5000); document.addEventListener('visibilitychange', tick); addEventListener('resize', () => { if (S.api && S.view === 'inicio') { renderInicio(S.api); dibujarMet(); } });
 
 /* ---------- paleta de acciones (Ctrl+K) ---------- */
 const ACC = [

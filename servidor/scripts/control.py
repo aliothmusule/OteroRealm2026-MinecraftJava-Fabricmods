@@ -149,8 +149,9 @@ class Supervisor:
         os.makedirs(self.mon, exist_ok=True)
         self.lock = threading.RLock()
         self.cancel = threading.Event()
-        self.h = self._leer(os.path.join(self.mon, 'horario.json'), HORARIO_BASE)
-        self.e = self._leer(os.path.join(self.mon, 'estado.json'),
+        self.db = ctx.get('db')     # SQLite del panel; sin ella (pruebas sueltas) se usan archivos JSON
+        self.h = self._leer('horario', HORARIO_BASE)
+        self.e = self._leer('estado',
                             dict(retencion=False, excepcion_hasta=None, ultimo_reinicio_diario='', cuenta=None))
         self.e['cuenta'] = None  # una cuenta atras no sobrevive a reiniciar el panel
         self.proc_servidor = None
@@ -164,9 +165,14 @@ class Supervisor:
         threading.Thread(target=self._bucle, daemon=True).start()
 
     # ---------- persistencia ----------
-    def _leer(self, ruta, base):
+    def _leer(self, clave, base):
         try:
-            d = json.load(open(ruta, encoding='utf-8'))
+            if self.db:
+                d = self.db.ajuste(clave)
+                if d is None:
+                    raise ValueError(clave)
+            else:
+                d = json.load(open(os.path.join(self.mon, clave + '.json'), encoding='utf-8'))
             out = json.loads(json.dumps(base))
             out.update(d)
             return out
@@ -174,10 +180,14 @@ class Supervisor:
             return json.loads(json.dumps(base))
 
     def _guardar(self):
+        e = dict(self.e); e['cuenta'] = None
         try:
-            json.dump(self.h, open(os.path.join(self.mon, 'horario.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
-            e = dict(self.e); e['cuenta'] = None
-            json.dump(e, open(os.path.join(self.mon, 'estado.json'), 'w', encoding='utf-8'), indent=1)
+            if self.db:
+                self.db.guardar_ajuste('horario', self.h)
+                self.db.guardar_ajuste('estado', e)
+            else:
+                json.dump(self.h, open(os.path.join(self.mon, 'horario.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+                json.dump(e, open(os.path.join(self.mon, 'estado.json'), 'w', encoding='utf-8'), indent=1)
         except OSError:
             pass
 

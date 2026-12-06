@@ -159,9 +159,19 @@ try:
     check('el puerto ahora lo atiende el servidor real (no Cerrado)', st and 'FAKE' in texto_motd(st), st)
     check('mini-servidor Cerrado se detuvo', esperar(lambda: web('/api/estado')[1].get('cerrado_activo') is False, 30))
 
+    # 2b) metricas en SQLite: se guardan CPU/RAM y se consultan por rango
+    esperar(lambda: web('/api/metricas?rango=1h')[1].get('resumen', {}).get('muestras', 0) >= 1, 30)
+    m = web('/api/metricas?rango=1h')[1]
+    check('/api/metricas devuelve puntos agrupados', bool(m.get('puntos')) and m.get('tramo', 0) >= 15, str(m)[:200])
+    check('las mediciones guardan RAM de la PC y jugadores', any(p.get('ram_total') for p in m['puntos']), str(m['puntos'][-1:]))
+    check('rango desconocido cae al valor por defecto (24 h)', web('/api/metricas?rango=999d')[1].get('hasta', 0) - web('/api/metricas?rango=999d')[1].get('desde', 0) in (86400, 86401))
+    check('la base otero.db existe y no quedan jsonl de datos', os.path.isfile(os.path.join(T, 'monitor', 'otero.db')) and not [f for f in os.listdir(os.path.join(T, 'monitor')) if f.endswith('.jsonl')])
+    check('/api/auditoria responde', 'auditoria' in web('/api/auditoria')[1])
+
     # 3) apagar con cuenta atras de 12 s y avisos
     web('/api/horario', {'activo': False, 'avisos': [10, 5, 3, 2, 1]}, tok)
     check('un guardado parcial del horario conserva lo demas', len(web('/api/horario')[1]['semanal']['0']) == 1)
+    check('el horario vive en la base (ya no hay horario.json)', not os.path.exists(os.path.join(T, 'monitor', 'horario.json')))
     r = web('/api/poder', {'accion': 'apagar', 'segundos': 12, 'motivo': 'Prueba'}, tok)[1]
     check('apagar en 12 s inicia cuenta atras', r.get('ok'), r)
     check('fase cuenta_atras con restante', esperar(lambda: web('/api/estado')[1].get('cuenta', {}).get('restante', 99) <= 12, 5))

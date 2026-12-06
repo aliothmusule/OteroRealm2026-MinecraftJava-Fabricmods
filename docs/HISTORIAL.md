@@ -123,3 +123,13 @@ afectan al terreno nuevo. Por eso `PREGENERAR.bat` / `iniciar.sh --pregen`:
 Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install reportlab`).
 
 **Datapack sin televisores:** `Otero_sin_televisores.zip` (Paxi) quita del crafteo TV, Big TV y TV Box de WATERFrAMES; quedan Marco, Proyector y Control remoto. Comprobado: el servidor lo reporta activo.
+
+## Métricas en SQLite y prueba de laptop en `.sh` (2026-12-05)
+* **Base única del panel** (`servidor/scripts/datos.py` → `monitor/otero.db`, solo biblioteca estándar): mediciones (CPU y RAM del servidor y de la PC, jugadores, ping y lag),
+  eventos, auditoría y ajustes (horario, estado, respaldos). Reemplaza `datos-*.jsonl`, `horario.json`, `estado.json`, `respaldos.json`, `admin.log` y `eventos.log`;
+  se migran solos al primer arranque. Quedan como archivos `config.env`, `whitelist.json`, `ops.json` y `cerrado.txt`, porque los leen bash, Minecraft y el mini-servidor en Rust.
+* **Gráfica "Rendimiento en el tiempo"** en Inicio: CPU, RAM o jugadores; rangos 1 h / 6 h / 24 h / 7 d / 30 d; huecos cuando el servidor estuvo apagado; tooltip al pasar el ratón.
+  API: `GET /api/metricas?rango=…` y `GET /api/auditoria`.
+* **Pruebas:** `python herramientas/probar_datos.py` (16 comprobaciones) y `probar_panel.py` (ahora 40, con la API de métricas y la migración).
+* **`servidor/probar-laptop.sh`:** misma prueba que `PROBAR-LAPTOP.bat`, para Linux o Git Bash; mide con `awk`, toma el mejor de 3 intentos y recomienda `config.env`.
+

@@ -42,7 +42,8 @@ El objetivo central es que **instalar y entrar sea fácil para quien no sabe nad
 | **Panel** | Encender, reiniciar y apagar; horario semanal y cierres puntuales; avisos de apagado en el juego; mini-servidor *Cerrado* en Rust; consola y registro en vivo. |
 | **Respaldos** | Inteligentes: por actividad de jugadores, incrementales, con retención por cadenas y restauración a carpeta nueva. |
 | **Conexión** | playit.gg (funciona con CGNAT) o UPnP, ambos preparados. |
-| **Rendimiento** | Candado de pre-generación (Chunky) ligado a la firma de los mods; herramienta para saber si una laptop aguanta. |
+| **Métricas** | CPU y RAM del servidor y de la PC guardadas en SQLite, con gráfica por rangos (1 h a 30 d) en el panel. |
+| **Rendimiento** | Candado de pre-generación (Chunky) ligado a la firma de los mods; prueba para saber si una laptop aguanta (`.bat` en Windows, `.sh` en Linux/Git Bash). |
 
 ## Inicio rápido
 

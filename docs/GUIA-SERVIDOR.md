@@ -11,7 +11,14 @@ Instalación, arranque y conexión del servidor (Minecraft 1.20.1 + Fabric, sin 
 | Disco | 10 GB libres | SSD, 20 GB |
 | CPU | 2 núcleos / 4 hilos | Más rápido = carga más corta (en un Athlon 3000G tarda 3–4 min en arrancar) |
 
-Para saber si una laptop aguanta: ejecute `PROBAR-LAPTOP.bat` y compare el veredicto.
+Para saber si una laptop aguanta, ejecute la prueba (unos 20 s, sin usar el equipo) y compare el veredicto:
+
+| Sistema | Comando |
+|---|---|
+| Windows | `PROBAR-LAPTOP.bat` |
+| Linux o Git Bash | `./probar-laptop.sh` (no instala nada; usa solo `bash` y `awk`) |
+
+La prueba imprime la configuración recomendada (`RAM_MAX`, distancias, jugadores) y una línea final para pegársela a Claude.
 
 ## 2. Instalación
 
@@ -97,6 +104,13 @@ Reduce el lag al explorar. Tiene **candado**: solo funciona con `MODPACK_CERRADO
 3. Si cambia algún mod después, el candado lo detecta y se niega a continuar (`--forzar` lo ignora bajo su responsabilidad).
 
 ## 6. Mantenimiento
+
+**Datos del panel (SQLite).** Todo lo que administra el panel vive en un único archivo, `servidor/monitor/otero.db`: mediciones de CPU y RAM
+(del servidor y de la PC), jugadores y latencia cada 15 s; eventos; auditoría de acciones; y los ajustes del horario, del estado de energía y de los respaldos.
+La gráfica **Rendimiento en el tiempo** (Inicio) consulta esa base por rangos de 1 h, 6 h, 24 h, 7 d y 30 d. Se conservan 30 días.
+Al actualizar, los archivos antiguos (`datos-*.jsonl`, `horario.json`, `admin.log`…) se importan solos y quedan renombrados a `.migrado`.
+Siguen siendo archivos los que leen otros programas: `config.env`, `whitelist.json`, `ops.json` y `cerrado.txt`.
+
 
 - Respaldos: carpeta `servidor/respaldos` (cadenas incrementales; restauración a carpeta nueva desde el panel).
 - Registro: `servidor/logs/latest.log` (también visible en el panel).

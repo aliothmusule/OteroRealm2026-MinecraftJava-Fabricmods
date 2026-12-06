@@ -14,7 +14,10 @@ from urllib.parse import urlparse, parse_qs
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import control
+import datos
 import respaldos
+
+DB = None   # base SQLite del panel (monitor/otero.db); se abre en __main__ cuando el puerto ya es nuestro
 ap = argparse.ArgumentParser()
 ap.add_argument('--puerto', type=int, default=8765)
 ap.add_argument('--externo', default='')
@@ -309,11 +312,7 @@ actual = {}
 
 
 def podar_datos():
-    lim = time.time() - 14 * 86400
-    for f in os.listdir(MON):
-        p = os.path.join(MON, f)
-        if f.startswith('datos-') and os.path.getmtime(p) < lim:
-            os.remove(p)
+    DB.podar()
 
 
 def muestra(n):
@@ -351,8 +350,7 @@ def muestra(n):
             RESP.muestra(s.get('jugadores', 0) if s.get('up') else 0, bool(s.get('up')))
         except Exception as e:
             print('respaldos:', e, file=sys.stderr, flush=True)
-    with open(os.path.join(MON, 'datos-%s.jsonl' % time.strftime('%Y%m%d')), 'a', encoding='utf-8') as f:
-        f.write(json.dumps(s, ensure_ascii=False) + '\n')
+    DB.guardar(s)
 
 
 def bucle():
@@ -362,8 +360,7 @@ def bucle():
         try:
             muestra(n)
             if LG['lag'] > ult_lag:
-                with open(os.path.join(MON, 'eventos.log'), 'a', encoding='utf-8') as f:
-                    f.write(time.strftime('%Y-%m-%d %H:%M:%S') + " LAG: %d aviso(s) 'Can't keep up'\n" % (LG['lag'] - ult_lag))
+                DB.evento('LAG', "%d aviso(s) 'Can't keep up'" % (LG['lag'] - ult_lag))
                 ult_lag = LG['lag']
             if n % 5760 == 0:
                 podar_datos()
@@ -456,8 +453,7 @@ def leer_json_lista(archivo):
 
 
 def auditar(origen, texto):
-    with open(os.path.join(MON, 'admin.log'), 'a', encoding='utf-8') as f:
-        f.write('%s %s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), origen, texto))
+    DB.auditar(origen, texto)
 
 
 def buscar_java():
@@ -578,10 +574,10 @@ def iniciar_supervisor():
     global SUP, RESP
     RESP = respaldos.Respaldos(dict(raiz=RAIZ, mundo=lambda: CFG.get('NOMBRE_MUNDO', 'OteroRealm2026'), rcon=lambda c: rcon(c), arriba=arriba,
                                    auditar=lambda t: auditar('respaldo', t), python=python_exe(),
-                                   pc=lambda: (actual.get('consola_ms'), (actual.get('sys') or {}).get('free'))))
+                                   pc=lambda: (actual.get('consola_ms'), (actual.get('sys') or {}).get('free')), db=DB))
     SUP = control.Supervisor(dict(raiz=RAIZ, puerto=PUERTO, rcon=lambda c: rcon(c), arriba=arriba, java_vivo=java_vivo,
                                   bash=bash_exe, auditar=lambda t: auditar('control', t), python=python_exe(),
-                                  respaldo=lambda: RESP.ahora('antes de cerrar', espera=True)))
+                                  respaldo=lambda: RESP.ahora('antes de cerrar', espera=True), db=DB))
     atexit.register(SUP.apagar_todo)
 
 
@@ -616,25 +612,8 @@ def disponibilidad():
     """96 tramos de 15 min de las ultimas 24 h: 1 = servidor arriba, 0 = abajo, None = sin datos (panel apagado)."""
     if time.time() - _disp[0] < 55 and _disp[1] is not None:
         return _disp[1]
-    ahora = time.time()
-    ini = ahora - 86400
-    tr = [None] * 96
-    for dia in (time.strftime('%Y%m%d', time.localtime(ini)), time.strftime('%Y%m%d', time.localtime(ahora))):
-        f = os.path.join(MON, 'datos-%s.jsonl' % dia)
-        try:
-            with open(f, encoding='utf-8') as fh:
-                for l in fh:
-                    try:
-                        m = json.loads(l)
-                    except ValueError:
-                        continue
-                    i = int((m.get('ts', 0) - ini) // 900)
-                    if 0 <= i < 96:
-                        tr[i] = 1 if (m.get('up') == 1 or tr[i] == 1) else 0
-        except OSError:
-            pass
-    _disp[0], _disp[1] = ahora, tr
-    return tr
+    _disp[0], _disp[1] = time.time(), DB.disponibilidad()
+    return _disp[1]
 
 
 _firma = [0.0, '']
@@ -709,6 +688,11 @@ class H(BaseHTTPRequestHandler):
                                        respaldo=dict(ultimo=RESP.est.get('ultimo'), actividad_min=round(RESP.est['actividad_min'], 1), ocupado=RESP.ocupado)))
         if u.path == '/api/respaldos':
             return self._json(RESP.info())
+        if u.path == '/api/metricas':
+            r = q.get('rango', ['24h'])[0]
+            return self._json(DB.serie(datos.RANGOS.get(r, 86400)))
+        if u.path == '/api/auditoria':
+            return self._json(dict(auditoria=DB.lista('auditoria', entero(q.get('n', ['100'])[0], 1, 500, 100)), eventos=DB.lista('eventos', 50)))
         if u.path == '/api/disponibilidad':
             return self._json(dict(buckets=disponibilidad()))
         if u.path == '/api/estado':
@@ -786,6 +770,10 @@ if __name__ == '__main__':
     except OSError:
         print('Ya hay un panel en el puerto %d: no se inicia otro.' % args.puerto, flush=True)
         sys.exit(0)
+    DB = datos.Datos(os.path.join(MON, 'otero.db'))
+    migrado = DB.migrar_archivos(MON)
+    if any(migrado.values()):
+        print('Datos anteriores pasados a otero.db:', {k: v for k, v in migrado.items() if v}, flush=True)
     iniciar_supervisor()
     threading.Thread(target=bucle, daemon=True).start()
     print('Panel Otero Realm en http://127.0.0.1:%d (datos en %s)' % (args.puerto, MON), flush=True)
