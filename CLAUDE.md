@@ -12,7 +12,7 @@ Este archivo está pensado para que un asistente (Claude Code) instale y verifiq
 ## Procedimiento
 
 1. **Evaluar el equipo.** Ejecutar `servidor/probar-laptop.sh` (Linux o Git Bash) o `servidor/PROBAR-LAPTOP.bat` (Windows). Detalles en [docs/PROBAR-LAPTOP.md](docs/PROBAR-LAPTOP.md).
-2. **Instalar.** En `servidor/`: `./instalar.sh`. Descarga Java 17, Fabric y los mods con verificación SHA-512, y copia los mods de `servidor/mods-incluidos/`. Resultado esperado: 0 errores y 282 mods.
+2. **Instalar.** En `servidor/`: `./instalar.sh`. Descarga Java 17, Fabric y los mods con verificación SHA-512, y copia los mods de `servidor/mods-incluidos/`. Resultado esperado: 0 errores y 281 mods.
 3. **Configurar.** Se crea `servidor/config.env` desde `config.env.example`. No fijar `RAM_MAX`, `RAM_MIN`, `VIEW_DISTANCE` ni `SIMULATION_DISTANCE` por criterio propio: usar tal cual lo que genere `probar-laptop` en el paso 1 y registrarlo. `JUGADORES`, `ADMINS` y `PLAYIT_*` los define el usuario.
 4. **Conexión.** Elegir UPnP o playit según [docs/GUIA-SERVIDOR.md](docs/GUIA-SERVIDOR.md).
 5. **Iniciar.** `./iniciar.sh` (o `PANEL.bat` y desde el panel). La primera carga puede tardar varios minutos.

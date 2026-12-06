@@ -108,7 +108,7 @@ Si usa el plan gratuito, la dirección puede cambiar o el túnel caducar si se d
 4. Los amigos usan su IP pública `IP:25565` (puede cambiar al reiniciar el módem).
 5. Permita Java en el firewall de Windows la primera vez, **solo en redes privadas**, con la red de casa configurada como Privada. El tráfico que llega por el router entra por ese adaptador, así que no hace falta permitir redes públicas.
 
-> En el router de esta casa UPnP **no respondió** en la prueba. Si falla, abra los puertos a mano (TCP 25565 y UDP 24454) o use playit.
+> Que UPnP funcione depende del router: algunos lo traen desactivado o no responden. Si `./conectar.sh info` indica que no responde, actívelo en el router, abra los puertos a mano (TCP 25565 y UDP 24454) o use playit.
 
 ### Opción C — Ambos
 `CONEXION=ambos` intenta las dos a la vez. `./conectar.sh direcciones` muestra qué dirección dar a cada jugador.
