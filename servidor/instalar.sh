@@ -27,4 +27,15 @@ if [ -d mods-incluidos ]; then
     [ -f "$f" ] && [ ! -f "mods/$(basename "$f")" ] && { info "Copiando $(basename "$f")"; cp "$f" mods/; }
   done
 fi
-ok "Listo. Ahora ejecuta ./iniciar.sh"
+# Mods que ya no estan en el manifest ni en mods-incluidos/ (quitados del modpack): se mueven a mods-retirados/.
+# No se borran, por si alguno se agrego a mano; si es asi, basta con devolverlo a mods/.
+if [ -f mods-manifest.tsv ]; then
+  for f in mods/*.jar; do
+    [ -f "$f" ] || continue
+    b="$(basename "$f")"
+    cut -d'|' -f1 mods-manifest.tsv | tr -d '\r' | grep -qxF "$b" && continue
+    [ -f "mods-incluidos/$b" ] && continue
+    mkdir -p mods-retirados; mv -f "$f" mods-retirados/ && warn "Retirado (ya no esta en el modpack): $b -> mods-retirados/"
+  done
+fi
+ok "Listo: $(ls mods/*.jar 2>/dev/null | wc -l) mods. Ahora ejecuta ./iniciar.sh"

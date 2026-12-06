@@ -66,7 +66,15 @@ mkdir -p logs
 
 # El panel (scripts/monitor.py, PANEL.bat) es independiente del servidor y controla la energia y la conexion.
 # Si el panel no esta corriendo y hay Python, se levanta aqui (queda vivo aunque el servidor se apague).
-if [ "${MONITOR:-true}" = "true" ] && [ "$PREGEN" != 1 ] && [ "$SIN_PANEL" != 1 ]; then bash ./panel.sh start >/dev/null 2>&1; fi
+if [ "${MONITOR:-true}" = "true" ] && [ "$PREGEN" != 1 ] && [ "$SIN_PANEL" != 1 ]; then
+  if ! bash ./panel.sh start >/dev/null 2>&1; then
+    # Via sin Python: el panel no arranco (no hay Python 3 o fallo). El servidor sigue igual y este script
+    # se encarga de abrir y cerrar la conexion, como en --consola.
+    warn "Panel no disponible (requiere Python 3). Se continua sin panel: conexion controlada por este script."
+    warn "Para ver el estado sin navegador: MONITOR-CONSOLA.bat"
+    SIN_PANEL=1
+  fi
+fi
 
 # sin panel nadie mas abre la conexion (playit/UPnP): este script lo hace y lo cierra al salir
 if [ "$SIN_PANEL" = 1 ] && [ "$PREGEN" != 1 ]; then
@@ -82,12 +90,50 @@ fi
 # libera el puerto si el mini-servidor "Cerrado" lo estaba usando
 liberar_puerto(){
   if es_windows; then taskkill //IM cerrado.exe //F >/dev/null 2>&1; else pkill -x cerrado >/dev/null 2>&1; pkill -f scripts/cerrado.py >/dev/null 2>&1; fi
+  # cada sondeo con limite de 3 s: en Git Bash una conexion /dev/tcp puede quedarse en SYN_SENT sin fin y bloquear el arranque
   for _ in 1 2 3 4 5 6 7 8 9 10; do
-    (exec 3<>/dev/tcp/127.0.0.1/"$PUERTO") 2>/dev/null && { exec 3<&- 2>/dev/null; sleep 1; } || break
+    timeout 3 bash -c "exec 3<>/dev/tcp/127.0.0.1/$PUERTO" 2>/dev/null && sleep 1 || break
   done
 }
 
-lanzar(){ rm -f logs/.fin; liberar_puerto; : > logs/.arrancando; "$JAVA" "${JVM[@]}" -jar fabric-server-launch.jar nogui; local c=$?; rm -f logs/.arrancando; touch logs/.fin; return $c; }
+# Termina el proceso java (en Git Bash se usa el PID de Windows con taskkill).
+matar_java(){
+  local pid="$1" wp
+  if es_windows && [ -r "/proc/$pid/winpid" ]; then wp="$(cat "/proc/$pid/winpid")"; taskkill //PID "$wp" //T //F >/dev/null 2>&1; fi
+  kill -9 "$pid" 2>/dev/null
+}
+
+# Algunos mods dejan hilos vivos y java no termina despues de guardar el mundo (0 % de CPU, indefinidamente).
+# Si tras "Stopping server" + "All dimensions are saved" el proceso no sale en APAGADO_TIMEOUT s (60 por defecto),
+# se termina y se cuenta como apagado normal: el mundo ya esta guardado.
+vigilar_apagado(){
+  local pid="$1" visto=0 limite="${APAGADO_TIMEOUT:-60}"
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$visto" = 0 ]; then
+      # solo el registro de ESTE arranque (latest.log se reemplaza al iniciar java)
+      if [ logs/latest.log -nt logs/.lanzado ] && grep -q 'Stopping server' logs/latest.log 2>/dev/null \
+         && grep -q 'All dimensions are saved' logs/latest.log 2>/dev/null; then visto=$SECONDS; fi
+    elif [ $((SECONDS - visto)) -ge "$limite" ]; then
+      warn "El mundo ya se guardo pero java no termino en ${limite} s: se cierra a la fuerza."
+      : > logs/.forzado; matar_java "$pid"; return 0
+    fi
+    sleep 3
+  done
+}
+
+lanzar(){
+  rm -f logs/.fin logs/.forzado; liberar_puerto; : > logs/.arrancando; : > logs/.lanzado
+  exec 3<&0     # java va en segundo plano; se le pasa la entrada de la consola (o del pipe de --pregen) por el fd 3
+  "$JAVA" "${JVM[@]}" -jar fabric-server-launch.jar nogui <&3 &
+  local pid=$! c
+  vigilar_apagado "$pid" &
+  local vig=$!
+  wait "$pid"; c=$?
+  kill "$vig" 2>/dev/null; wait "$vig" 2>/dev/null
+  exec 3<&-
+  [ -f logs/.forzado ] && c=0
+  rm -f logs/.arrancando logs/.lanzado logs/.forzado; touch logs/.fin; return $c
+}
 
 if [ "$PREGEN" = 1 ]; then
   info "Pre-generando radio $PREGEN_R (mapa de $((PREGEN_R*2))x$((PREGEN_R*2))). Se apaga solo al terminar."
