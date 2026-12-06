@@ -79,3 +79,9 @@ servidor/usernamecache.json
 *.sqlite
 *.migrado
 !**/fancymenu/*.db
+
+# Excepciones: mods que el modpack trae empaquetados (sin URL de descarga) y deben viajar con el repo
+!servidor/mods-incluidos/
+!servidor/mods-incluidos/*.jar
+!cliente/payload/mods/
+!cliente/payload/mods/*.jar

@@ -3,25 +3,41 @@
   OteroRealm2026-Amigos.zip    -> cliente: instalador de Windows (INSTALAR-CLIENTE.bat) + configs
   OteroRealm2026-Servidor.zip  -> servidor ligero para la laptop (los mods se bajan con instalar.sh)
   OteroRealm2026.mrpack        -> modpack para Modrinth App / Prism (importar)
-Uso: crear_paquetes.py <bmc2.mrpack original> <carpeta con los mods ya descargados del cliente>"""
+Uso: crear_paquetes.py <bmc2.mrpack original> <carpeta con los mods ya descargados del cliente> [--publico]
+
+Sin --publico (dist/): paquetes PRIVADOS para tus amigos y tu laptop. Llevan config-cliente.env / config.env reales
+(tu dirección de playit y tus nombres): no los publiques.
+Con --publico (dist/publico/): los mismos paquetes SIN datos personales (config.env.example, sin direcciones de túneles, sin
+caches de nombres de jugador): esos sí pueden subirse a un Release de GitHub."""
 import sys, os, json, zipfile, hashlib
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIST = os.path.join(RAIZ, 'dist'); os.makedirs(DIST, exist_ok=True)
-orig, modsdir = sys.argv[1], sys.argv[2]
+PUBLICO = '--publico' in sys.argv
+_args = [a for a in sys.argv[1:] if not a.startswith('--')]
+DIST = os.path.join(RAIZ, 'dist', 'publico') if PUBLICO else os.path.join(RAIZ, 'dist'); os.makedirs(DIST, exist_ok=True)
+orig, modsdir = _args[0], _args[1]
+NUNCA = {'__pycache__', 'usernamecache.json', 'usercache.json'}   # nunca van en ningun paquete (bytecode con rutas, nombres de jugadores)
 
-def zipdir(zf, base, prefijo, excluir=()):
+
+def leer(ruta):
+    return open(ruta, 'rb').read()
+
+
+def zipdir(zf, base, prefijo, excluir=(), reemplazos=None):
+    reemplazos = reemplazos or {}
     for r, ds, fs in os.walk(base):
-        ds[:] = [d for d in ds if os.path.relpath(os.path.join(r, d), base).replace(os.sep, '/') not in excluir]
+        ds[:] = [d for d in ds if d not in NUNCA and os.path.relpath(os.path.join(r, d), base).replace(os.sep, '/') not in excluir]
         for f in fs:
             p = os.path.join(r, f); rel = os.path.relpath(p, base).replace(os.sep, '/')
-            if rel in excluir: continue
+            if rel in excluir or f in NUNCA or f.endswith('.pyc'): continue
+            if rel in reemplazos: zf.writestr(f'{prefijo}/{rel}', reemplazos[rel]); continue
             zf.write(p, f'{prefijo}/{rel}')
 
 # --- cliente para amigos ---
 with zipfile.ZipFile(os.path.join(DIST, 'OteroRealm2026-Amigos.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     c = os.path.join(RAIZ, 'cliente')
-    zipdir(z, c, 'OteroRealm2026-Amigos', excluir={'minecraft'})
+    zipdir(z, c, 'OteroRealm2026-Amigos', excluir={'minecraft'} | ({'config-cliente.env.example'} if PUBLICO else set()),
+           reemplazos={'config-cliente.env': leer(os.path.join(c, 'config-cliente.env.example'))} if PUBLICO else None)
     z.write(os.path.join(RAIZ, 'docs', 'LEEME-AMIGOS.txt'), 'OteroRealm2026-Amigos/LEEME-AMIGOS.txt')
     z.write(os.path.join(RAIZ, 'docs', 'GUIA-CLIENTE.md'), 'OteroRealm2026-Amigos/GUIA-CLIENTE.md')
     z.write(os.path.join(RAIZ, 'iconos', 'oterorealm.ico'), 'OteroRealm2026-Amigos/oterorealm.ico')
@@ -32,7 +48,9 @@ with zipfile.ZipFile(os.path.join(DIST, 'OteroRealm2026-Servidor.zip'), 'w', zip
     zipdir(z, s, 'OteroRealm2026-Servidor', excluir={'mods', '_java', 'libraries', 'logs', 'world', 'OteroRealm2026',
            'server.jar', 'fabric-server-launch.jar', 'fabric-server-launcher.properties', 'versions', 'cache',
            'crash-reports', '_playit', 'respaldos', 'usercache.json', 'eula.txt', 'server.properties', '.fabric',
-           'scripts/cerrado/target', 'monitor', '.rcon-pass', '.reiniciar', 'whitelist.json', 'ops.json', 'banned-players.json', 'banned-ips.json'})
+           'scripts/cerrado/target', 'monitor', '.rcon-pass', '.reiniciar', 'whitelist.json', 'ops.json', 'banned-players.json', 'banned-ips.json'}
+           | ({'config/voicechat/voicechat-server.properties', 'config.env.example'} if PUBLICO else set()),
+           reemplazos={'config.env': leer(os.path.join(s, 'config.env.example'))} if PUBLICO else None)
     z.write(os.path.join(RAIZ, 'iconos', 'oterorealm.ico'), 'OteroRealm2026-Servidor/oterorealm.ico')
     z.write(os.path.join(RAIZ, 'docs', 'LEEME-SERVIDOR.txt'), 'OteroRealm2026-Servidor/LEEME-SERVIDOR.txt')
     z.write(os.path.join(RAIZ, 'docs', 'GUIA-SERVIDOR.md'), 'OteroRealm2026-Servidor/GUIA-SERVIDOR.md')
@@ -58,9 +76,9 @@ with zipfile.ZipFile(os.path.join(DIST, 'OteroRealm2026.mrpack'), 'w', zipfile.Z
     propios = set()
     for r, _, fs in os.walk(pay):           # nuestra marca/configs pisan los del pack original
         for fn in fs:
-            if fn == 'icono-64.png': continue
+            if fn == 'icono-64.png' or fn in NUNCA: continue
             p = os.path.join(r, fn); rel = 'overrides/' + os.path.relpath(p, pay).replace(os.sep, '/')
             propios.add(rel); zo.write(p, rel)
     for n in zi.namelist():
-        if n.startswith('overrides/') and not n.endswith('/') and n not in propios: zo.writestr(n, zi.read(n))
+        if n.startswith('overrides/') and not n.endswith('/') and n not in propios and os.path.basename(n) not in NUNCA: zo.writestr(n, zi.read(n))
 for f in os.listdir(DIST): print(f, os.path.getsize(os.path.join(DIST, f)) // 1024, 'KB')
