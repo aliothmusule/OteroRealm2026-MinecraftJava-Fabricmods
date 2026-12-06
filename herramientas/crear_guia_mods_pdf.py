@@ -362,7 +362,7 @@ CATALOGO = [
         ('Farmer\'s Knives', 'Cuchillos de cocina para varios materiales.', 1),
         ('Fabric Seasons (+ Delight Compat, Extras)', 'Estaciones que cambian el clima, los biomas y los cultivos.', 2),
         ('Right Click Harvest', 'Cosechar cultivos con clic derecho, replantando.', 1),
-        ('Smarter Farmers / Animal Feeding Trough', 'Aldeanos agricultores más listos y comederos para animales.', 2)]),
+        ('Animal Feeding Trough', 'Comederos para que los animales se alimenten solos.', 2)]),
     ('CONSTRUCCIÓN Y DECORACIÓN', 'Muebles, bloques y detalles', 'cofre', HexColor('#6b4a2b'), [
         ('Handcrafted', 'Muebles y decoración para convertir la casa en hogar.', 8),
         ('Another Furniture / Paladin\'s Furniture', 'Muebles de estilo vanilla; los de Paladin son funcionales.', 8),
