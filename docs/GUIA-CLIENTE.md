@@ -34,6 +34,16 @@ deben usar el instalador de arriba con SKLauncher.
 - Icono de enchufe desconectado = la voz no llega al servidor: avise al administrador.
 - Si Windows pregunta por el micrófono, permita el acceso.
 
+## Skins
+
+El servidor no usa cuentas oficiales, por lo que el juego no carga las skins por sí solo. El mod **SkinRestorer** (solo en el servidor) las restaura:
+
+- Con cuenta oficial: la skin se aplica automáticamente al entrar.
+- Sin cuenta oficial: escriba `/skin set <nombre de un jugador oficial>` o `/skin set <URL de la imagen>`.
+- Para ver las opciones del mod, escriba `/skin` en el chat.
+
+El cliente no necesita instalar nada adicional.
+
 ## Problemas frecuentes
 
 | Síntoma | Acción |
