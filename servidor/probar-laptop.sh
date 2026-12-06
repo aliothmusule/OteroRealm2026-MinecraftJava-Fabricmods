@@ -75,7 +75,7 @@ echo "CPU en reposo      : ~$USO % de esta computadora (sin jugadores)"
 
 nivel=$(awk -v r="$R_UNO" 'BEGIN{print (r>=0.85)?3:(r>=0.55)?2:(r>=0.35)?1:0}')
 case $nivel in
-  3) V='SÍ: igual o mejor que la PC principal.'; VD=8; SD=5; MJ=10;;
+  3) V='SÍ en procesador (la prueba es corta y sintética: confírmalo corriendo el servidor 15 min y mirando CPU y RAM).'; VD=8; SD=5; MJ=10;;
   2) V='SÍ, JUSTA: carga lenta y con 3-4 jugadores o explorando habrá lag; usa distancias bajas y mundo pre-generado.'; VD=6; SD=4; MJ=6;;
   1) V='RIESGOSO: arranca, pero con jugadores explorando va a ir con lag. Recomendado quitar mods pesados.'; VD=5; SD=3; MJ=4;;
   *) V='NO RECOMENDADO con este modpack: el procesador es demasiado lento. Úsala solo para respaldos o un mundo chico.'; VD=5; SD=3; MJ=4;;

@@ -54,7 +54,7 @@ Write-Host ("Carga del servidor : ~{0} min (en la PC principal ~{1:N1} min)" -f 
 Write-Host ("CPU en reposo      : ~{0:P0} de esta laptop (sin jugadores)" -f $usoIdle)
 $ramServ = [math]::Max(6, [math]::Min([math]::Floor($ram - 5), 12))   # el pack necesita 6G como minimo (con menos, Java se queda sin memoria)
 if ($ram -lt 10) { Write-Host ("`nRAM: con {0} GB el servidor (6G) deja a Windows con ~{1:N1} GB: funciona muy justo y puede ir lento. Con 16 GB queda comodo." -f $ram, ($ram - 6)) -ForegroundColor Yellow }
-$veredicto = if ($rUno -ge 0.85) { 'SI: igual o mejor que la PC principal.' }
+$veredicto = if ($rUno -ge 0.85) { 'SI en procesador (la prueba es corta y sintetica: confirmalo corriendo el servidor 15 min y mirando CPU y RAM).' }
              elseif ($rUno -ge 0.55) { 'SI, JUSTA: carga lenta y con 3-4 jugadores o explorando habra lag; usa distancias bajas y mundo pre-generado.' }
              elseif ($rUno -ge 0.35) { 'RIESGOSO: arranca, pero con jugadores explorando el servidor va a ir con lag. Recomendado quitar mods pesados.' }
              else { 'NO RECOMENDADO con este modpack: el procesador es demasiado lento. Mejor usarlo solo para respaldos/mundo chico o cambiar de equipo.' }
