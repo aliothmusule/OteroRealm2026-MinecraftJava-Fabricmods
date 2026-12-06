@@ -406,6 +406,7 @@ CATALOGO = [
         ('Simple Voice Chat', 'Chat de voz por proximidad dentro del juego.', 1),
         ('Chunky', 'Pregenera el mundo para reducir tirones al explorar.', 1),
         ('spark', 'Mide el rendimiento del servidor (por ejemplo, TPS).', 1),
+        ('SkinRestorer', 'Muestra las skins aunque el servidor no use cuentas oficiales (solo servidor).', 1),
         ('MiniMOTD', 'Mensaje que se ve en la lista de servidores.', 1),
         ('NetherPortalFix', 'Corrige el destino de los portales del Nether en multijugador.', 1)]),
 ]
