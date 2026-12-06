@@ -27,6 +27,22 @@ cargar_config(){
 
 es_windows(){ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) return 0;; *) return 1;; esac; }
 
+# Windows: desactiva QuickEdit en ESTA ventana de consola mientras corre el script (un clic dentro congelaria el servidor
+# hasta pulsar una tecla). Se hace desde bash y no desde el .bat porque cmd.exe restaura el modo de la consola cada vez
+# que termina un programa. El .exe se compila la primera vez con el csc.exe de .NET Framework (viene con Windows 10/11).
+consola_sin_quickedit(){
+  es_windows || return 0
+  local src="$RAIZ/scripts/sin-quickedit.cs" exe="$RAIZ/scripts/sin-quickedit.exe" csc win
+  win="$(cygpath -u "${WINDIR:-C:\\Windows}")"
+  if [ ! -f "$exe" ] || [ "$src" -nt "$exe" ]; then
+    for csc in "$win/Microsoft.NET/Framework64/v4.0.30319/csc.exe" "$win/Microsoft.NET/Framework/v4.0.30319/csc.exe"; do
+      [ -f "$csc" ] && { "$csc" -nologo -optimize -target:exe "-out:$(cygpath -w "$exe")" "$(cygpath -w "$src")" >/dev/null 2>&1; break; }
+    done
+  fi
+  [ -f "$exe" ] && "$exe" </dev/null >/dev/null 2>&1 && return 0
+  warn "No se pudo desactivar QuickEdit: no hagas clic dentro de esta ventana (si el titulo dice 'Seleccionar', pulsa Esc)."
+}
+
 # --- Java 17: usa servidor/_java, luego el del sistema, luego lo descarga ---
 buscar_java(){
   local j

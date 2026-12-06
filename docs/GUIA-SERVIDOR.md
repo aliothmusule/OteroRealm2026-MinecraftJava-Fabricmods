@@ -151,6 +151,7 @@ Siguen siendo archivos los que leen otros programas: `config.env`, `whitelist.js
 | Jugador: "You are not whitelisted" | Revise `JUGADORES=` (nombre exacto) y reinicie o use `whitelist add`. |
 | Jugador: "handshake failure" / cliente incompatible | Debe ejecutar de nuevo `INSTALAR-CLIENTE.bat` (mods distintos). |
 | Voz con icono desconectado | Falta túnel UDP (playit) o puerto UDP 24454 abierto; revise `PLAYIT_VOZ`. |
+| Servidor congelado sin errores (el registro se detiene; al pulsar una tecla salta "Can't keep up" con miles de ticks) | Una selección en la ventana de consola pausa el proceso (QuickEdit de Windows). `iniciar.sh` desactiva QuickEdit en su propia ventana; si aparece el aviso de que no pudo, no haga clic dentro de la ventana y, si el título dice "Seleccionar", pulse Esc. |
 | Puerto ocupado / servidor duplicado | Cierre el servidor anterior; el panel evita duplicados. |
 | Se queda sin memoria | Suba `RAM_MAX`; con ~480 mods, 6G es el mínimo. |
 | REI muestra "not yet fully initialized" en el cliente | Es la carga del buscador de recetas; desaparece solo en 1–3 min. |
