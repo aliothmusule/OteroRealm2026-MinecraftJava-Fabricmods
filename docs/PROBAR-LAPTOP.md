@@ -28,7 +28,7 @@ Duración: unos 40 s. Durante la prueba no debe usarse el equipo y, en portátil
 1. Iniciar el servidor y esperar a que termine de cargar.
 2. Mantenerlo 15 minutos sin jugadores.
 3. En el Administrador de tareas, comprobar la frecuencia de CPU y la RAM libre.
-4. Si la RAM libre queda por debajo de 1 GB o la frecuencia cae de forma marcada, reducir `VIEW_DISTANCE` y `MAX_JUGADORES`, o ampliar la RAM.
+4. Anotar los valores medidos (frecuencia de CPU, RAM libre) en el registro de pruebas. Los ajustes de configuración se deciden después, con los datos.
 
 ## Registro de pruebas
 

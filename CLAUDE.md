@@ -24,7 +24,7 @@ Objetivo: observar cómo se comporta el equipo con la configuración que genera 
 
 1. Ejecutar `probar-laptop` y guardar la salida completa, incluida la configuración recomendada.
 2. Instalar (paso 2) y copiar a `config.env` exactamente esos valores.
-3. `CONEXION=lan`. Obtener la IP local con `hostname -I` y entregarla al usuario junto con el puerto. Si `ufw` está activo, abrir 25565/tcp y 24454/udp.
+3. `CONEXION=ninguno` (solo LAN). Obtener la IP local con `hostname -I` y entregarla al usuario junto con el puerto. Si `ufw` está activo, abrir 25565/tcp y 24454/udp.
 4. Iniciar el servidor y registrar el tiempo de carga.
 5. Con el servidor en reposo 15 minutos, registrar cada 5 minutos: frecuencia de CPU, uso de CPU, RAM usada y libre (`htop`, `free -h`).
 6. Si el usuario se conecta, registrar TPS, lag y RAM libre mientras explora.
