@@ -78,3 +78,4 @@ servidor/usernamecache.json
 *.db-shm
 *.sqlite
 *.migrado
+!**/fancymenu/*.db
