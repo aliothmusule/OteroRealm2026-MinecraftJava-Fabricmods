@@ -71,3 +71,10 @@ servidor/usernamecache.json
 # nombres de jugadores en caches de mods
 **/usernamecache.json
 **/usercache.json
+
+# bases de datos y datos de ejecución del panel
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.migrado
