@@ -46,7 +46,7 @@ echo "Procesador : $CPU"
 echo "Hilos      : $H"
 echo "RAM        : $RAM GB"
 echo
-echo "Midiendo (unos 20 s, no uses el equipo)…"
+echo "Midiendo en 2 fases: rápida (~15 s) y sostenida (~25 s). En total ~40 s; no uses el equipo…"
 medir 1 > /dev/null                                  # calentar
 u1=$(medir 1); u2=$(medir 1); u3=$(medir 1); UNO=$(mejor3 "$u1" "$u2" "$u3")
 t1=$(medir "$H"); t2=$(medir "$H"); t3=$(medir "$H"); TODOS=$(mejor3 "$t1" "$t2" "$t3")

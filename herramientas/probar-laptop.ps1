@@ -28,7 +28,7 @@ Write-Host "`n=== Esta laptop ===" -ForegroundColor Cyan
 Write-Host ("Procesador : {0}" -f $cpu.Name.Trim())
 Write-Host ("Nucleos/hilos: {0}/{1} | reloj max {2} MHz" -f $cpu.NumberOfCores, $hilos, $cpu.MaxClockSpeed)
 Write-Host ("RAM        : {0} GB | Disco: {1}" -f $ram, $(if ($disco) { $disco } else { 'desconocido' }))
-Write-Host "`nMidiendo (10 s, no uses la laptop)…"
+Write-Host "`nMidiendo en 2 fases: rapida (10 s) y sostenida (25 s). En total ~40 s; no uses la laptop..."
 [void][Bench]::RunUno(500)                      # calentar
 $uno = [Bench]::RunUno(3000)
 $todos = [Bench]::RunTodos(3000, $hilos)
