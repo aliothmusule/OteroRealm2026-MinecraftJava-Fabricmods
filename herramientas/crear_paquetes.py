@@ -60,6 +60,14 @@ zi = zipfile.ZipFile(orig)
 idx = json.loads(zi.read('modrinth.index.json'))
 DROP = ('certain-questing-additions', 'ftb-quests-freeze-fix', 'modpack-update-checker', 'packanalytics', 'pack-analytics')
 idx['files'] = [f for f in idx['files'] if not any(d.replace('-', '') in os.path.basename(f['path']).lower().replace('-', '').replace('_', '') for d in DROP)]
+# Mods que ya no estan en el modpack (reemplazados por MCA Reborn, etc.): el indice original del pack aun los lista.
+RETIRADOS = ('villagernames', 'guardvillagers', 'villagersplus_', 'smarterfarmers')
+def _retirado(ruta):
+    b = os.path.basename(ruta).lower()
+    return any(b.startswith(r) for r in RETIRADOS) and b.endswith('.jar')
+def _config_retirada(n):
+    return n.startswith(('overrides/config/', 'overrides/defaultconfigs/')) and any(k in n.lower() for k in ('villagernames', 'guardvillagers', 'smarterfarmers', 'villagersplus/', 'villagersplus-'))
+idx['files'] = [f for f in idx['files'] if not _retirado(f['path'])]
 urls = {f['downloads'][0] for f in idx['files']}
 for linea in open(os.path.join(RAIZ, 'cliente', 'manifest.tsv'), encoding='utf-8'):
     dest, url, sha512 = linea.rstrip('\n').split('|')
@@ -80,5 +88,5 @@ with zipfile.ZipFile(os.path.join(DIST, 'OteroRealm2026.mrpack'), 'w', zipfile.Z
             p = os.path.join(r, fn); rel = 'overrides/' + os.path.relpath(p, pay).replace(os.sep, '/')
             propios.add(rel); zo.write(p, rel)
     for n in zi.namelist():
-        if n.startswith('overrides/') and not n.endswith('/') and n not in propios and os.path.basename(n) not in NUNCA: zo.writestr(n, zi.read(n))
+        if n.startswith('overrides/') and not n.endswith('/') and n not in propios and os.path.basename(n) not in NUNCA and not _config_retirada(n): zo.writestr(n, zi.read(n))
 for f in os.listdir(DIST): print(f, os.path.getsize(os.path.join(DIST, f)) // 1024, 'KB')
