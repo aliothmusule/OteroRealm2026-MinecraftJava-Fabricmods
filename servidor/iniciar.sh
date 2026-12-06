@@ -94,6 +94,7 @@ SIN_PANEL=0; if [ "$1" = "--consola" ] || [ "${MONITOR:-true}" = "false" ]; then
 [ "$SIN_PANEL" = 1 ] && export RCON_ACTIVO=false
 
 asegurar_java
+consola_sin_quickedit
 if [ "$ACEPTO_EULA" != "true" ]; then err "Pon ACEPTO_EULA=true en config.env (https://aka.ms/MinecraftEULA)"; exit 1; fi
 echo "eula=true" > eula.txt
 [ -f fabric-server-launch.jar ] || { err "Falta fabric-server-launch.jar (corre instalar.sh)"; exit 1; }
