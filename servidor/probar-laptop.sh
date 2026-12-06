@@ -57,6 +57,15 @@ echo
 echo "Un hilo   : $UNO   ($(pct "$R_UNO") de la PC principal)"
 echo "Todos     : $TODOS   ($(pct "$R_TODOS") de la PC principal)"
 
+# ---- prueba sostenida: una laptop delgada gasta su turbo en segundos y luego baja el reloj por calor ----
+echo; echo "Prueba sostenida (unos 25 s más)…"
+RONDAS=(); for ((r = 0; r < 6; r++)); do RONDAS+=("$(medir "$H")"); done
+SOST=$(awk -v a="${RONDAS[4]}" -v b="${RONDAS[5]}" 'BEGIN{printf "%.2f", (a+b)/2}')
+FACTOR=$(awk -v s="$SOST" -v t="$TODOS" 'BEGIN{f=s/(t>0.01?t:0.01); if(f>1)f=1; printf "%.3f", f}')
+echo "Sostenido : $SOST   ($(pct "$FACTOR") de lo que dio al inicio)"
+awk -v f="$FACTOR" 'BEGIN{exit !(f<0.85)}' && echo "  -> Esta computadora baja su rendimiento al calentarse: las estimaciones de abajo ya lo descuentan."
+R_UNO=$(awk -v r="$R_UNO" -v f="$FACTOR" 'BEGIN{printf "%.3f", r*f}')   # desde aquí se usa el rendimiento SOSTENIDO
+
 BOOT=$(awk -v b="$BOOT_REF" -v r="$R_UNO" 'BEGIN{if(r<0.05)r=0.05; printf "%.1f", b/r/60}')
 USO=$(awk -v n="$NUCLEOS_IDLE" -v r="$R_UNO" -v h="$H" 'BEGIN{if(r<0.05)r=0.05; printf "%d", n/r/h*100+0.5}')
 echo
@@ -73,7 +82,8 @@ case $nivel in
 esac
 echo
 echo "VEREDICTO: $V"
-RAMSRV=$(awk -v r="$RAM" 'BEGIN{x=int(r-4); if(x>12)x=12; if(x<2)x=2; print x}')
+RAMSRV=$(awk -v r="$RAM" 'BEGIN{x=int(r-5); if(x>12)x=12; if(x<6)x=6; print x}')   # el pack necesita 6G como mínimo
+awk -v r="$RAM" 'BEGIN{ if (r < 10) printf "\nRAM: con %.1f GB el servidor (6G) deja al sistema con ~%.1f GB: funciona muy justo y puede ir lento. Con 16 GB queda cómodo.\n", r, r-6 }'
 echo
 echo "=== config.env recomendada para esta computadora ==="
 printf 'RAM_MAX=%sG\nRAM_MIN=%sG\nVIEW_DISTANCE=%s\nSIMULATION_DISTANCE=%s\nMAX_JUGADORES=%s\n' "$RAMSRV" "$RAMSRV" "$VD" "$SD" "$MJ"

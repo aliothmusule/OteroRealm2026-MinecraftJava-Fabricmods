@@ -36,6 +36,15 @@ $rUno = $uno / $RefUno; $rTodos = $todos / $RefTodos
 Write-Host ("`nUn hilo   : {0:N1}  ({1:P0} de la PC principal)" -f $uno, $rUno)
 Write-Host ("Todos     : {0:N1}  ({1:P0} de la PC principal)" -f $todos, $rTodos)
 
+# ---- prueba sostenida: una laptop delgada gasta su 'turbo' en segundos y luego baja el reloj por calor ----
+Write-Host "`nPrueba sostenida (25 s mas)..."
+$rondas = @(); 1..6 | ForEach-Object { $rondas += [Bench]::RunTodos(4000, $hilos) }
+$sost = ($rondas[-2] + $rondas[-1]) / 2
+$factor = [math]::Min(1, $sost / [math]::Max($todos, 0.1))
+Write-Host ("Sostenido : {0:N1}  ({1:P0} de lo que dio al inicio)" -f $sost, $factor)
+if ($factor -lt 0.85) { Write-Host "  -> Esta laptop baja su rendimiento al calentarse: las estimaciones de abajo ya lo descuentan." -ForegroundColor Yellow }
+$rUno = $rUno * $factor      # de aqui en adelante se usa el rendimiento SOSTENIDO, que es el que importa para un servidor
+
 # ---- estimaciones ----
 $boot = [math]::Round($BootRef / [math]::Max($rUno, 0.05) / 60, 1)
 $idleNucleos = $NucleosIdle / [math]::Max($rUno, 0.05)
@@ -43,7 +52,8 @@ $usoIdle = $idleNucleos / $hilos
 Write-Host "`n=== Estimacion para el servidor Otero Realm ===" -ForegroundColor Cyan
 Write-Host ("Carga del servidor : ~{0} min (en la PC principal ~{1:N1} min)" -f $boot, ($BootRef / 60))
 Write-Host ("CPU en reposo      : ~{0:P0} de esta laptop (sin jugadores)" -f $usoIdle)
-$ramServ = [math]::Min([math]::Floor($ram - 4), 12)
+$ramServ = [math]::Max(6, [math]::Min([math]::Floor($ram - 5), 12))   # el pack necesita 6G como minimo (con menos, Java se queda sin memoria)
+if ($ram -lt 10) { Write-Host ("`nRAM: con {0} GB el servidor (6G) deja a Windows con ~{1:N1} GB: funciona muy justo y puede ir lento. Con 16 GB queda comodo." -f $ram, ($ram - 6)) -ForegroundColor Yellow }
 $veredicto = if ($rUno -ge 0.85) { 'SI: igual o mejor que la PC principal.' }
              elseif ($rUno -ge 0.55) { 'SI, JUSTA: carga lenta y con 3-4 jugadores o explorando habra lag; usa distancias bajas y mundo pre-generado.' }
              elseif ($rUno -ge 0.35) { 'RIESGOSO: arranca, pero con jugadores explorando el servidor va a ir con lag. Recomendado quitar mods pesados.' }

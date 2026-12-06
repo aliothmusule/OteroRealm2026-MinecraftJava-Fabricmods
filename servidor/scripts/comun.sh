@@ -44,7 +44,14 @@ asegurar_java(){
   local url="https://api.adoptium.net/v3/binary/latest/17/ga/$os/$arch/jdk/hotspot/normal/eclipse"
   curl -fL --progress-bar -o "_java/jdk.$ext" "$url" || { err "No se pudo descargar Java"; exit 1; }
   local dir="_java/jdk17-$os"; mkdir -p "$dir"
-  if [ "$ext" = zip ]; then tar -xf "_java/jdk.zip" -C "$dir" --strip-components=1; else tar -xzf "_java/jdk.tar.gz" -C "$dir" --strip-components=1; fi
+  if [ "$ext" = zip ]; then
+    # En Git Bash el tar de GNU no abre .zip: se usa unzip, o el tar de Windows (bsdtar), o PowerShell.
+    local tmp="_java/_extraer"; rm -rf "$tmp"; mkdir -p "$tmp"
+    if command -v unzip >/dev/null 2>&1; then unzip -q "_java/jdk.zip" -d "$tmp"
+    elif [ -x /c/Windows/System32/tar.exe ]; then /c/Windows/System32/tar.exe -xf "_java/jdk.zip" -C "$tmp"
+    else powershell -NoProfile -Command "Expand-Archive -Force -Path '$(pwd -W)/_java/jdk.zip' -DestinationPath '$(pwd -W)/$tmp'"; fi
+    cp -r "$tmp"/*/. "$dir"/ && rm -rf "$tmp"
+  else tar -xzf "_java/jdk.tar.gz" -C "$dir" --strip-components=1; fi
   rm -f _java/jdk.zip _java/jdk.tar.gz
   buscar_java || { err "Java quedo mal instalado"; exit 1; }
   ok "Java listo: $JAVA"
