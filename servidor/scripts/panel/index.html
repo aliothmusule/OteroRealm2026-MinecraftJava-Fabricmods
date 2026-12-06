@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<meta name="color-scheme" content="dark light">
+<title>Otero Realm · Panel</title>
+<link rel="icon" href="/static/logo.png">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.5a3.5 3.5 0 010 7M21.5 20c0-2.6-1.6-4.7-4-5.6"/></symbol>
+  <symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 01-10 0V7zM12 16v5"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1011.4 0"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+</svg>
+
+<div class="app">
+  <nav class="rail" aria-label="Secciones" id="rail">
+    <a class="brand" href="/" aria-label="Otero Realm"><img src="/static/logo.png" alt="" width="36" height="36"></a>
+    <button class="nav on" data-view="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></button>
+    <button class="nav" data-view="jugadores"><svg class="i"><use href="#i-users"/></svg><span>Jugadores</span></button>
+    <button class="nav" data-view="servidor"><svg class="i"><use href="#i-terminal"/></svg><span>Servidor</span></button>
+    <button class="nav" data-view="respaldos"><svg class="i"><use href="#i-archive"/></svg><span>Respaldos</span></button>
+    <button class="nav" data-view="programacion"><svg class="i"><use href="#i-clock"/></svg><span>Horario</span></button>
+    <button class="nav" data-view="conexion"><svg class="i"><use href="#i-plug"/></svg><span>Conexión</span></button>
+  </nav>
+
+  <div class="main">
+    <header class="top">
+      <div class="title">
+        <h1>Otero Realm</h1>
+        <span class="chip" id="statusChip" data-tone="mute"><i class="dot"></i><span id="statusText">Conectando…</span></span>
+      </div>
+      <div class="addrs">
+        <button class="chip btn-chip" id="addrJava" data-copy="" title="Copiar dirección de Minecraft"><svg class="i s"><use href="#i-copy"/></svg><span>—</span></button>
+        <button class="chip btn-chip" id="addrVoz" data-copy="" title="Copiar dirección de voz"><svg class="i s"><use href="#i-copy"/></svg><span>—</span></button>
+      </div>
+      <div class="actions">
+        <button class="btn ghost icon" id="btnPalette" title="Buscar acciones (Ctrl+K)" aria-label="Buscar acciones"><svg class="i"><use href="#i-search"/></svg></button>
+        <button class="btn ghost icon" id="btnNotif" title="Activar avisos del navegador" aria-label="Activar avisos"><svg class="i"><use href="#i-bell"/></svg></button>
+        <button class="btn ghost icon" id="btnTheme" title="Cambiar tema" aria-label="Cambiar tema"><svg class="i"><use href="#i-moon"/></svg></button>
+        <div class="split" id="power">
+          <button class="btn primary" id="btnPowerMain"><svg class="i"><use href="#i-power"/></svg><span id="btnPowerLabel">Energía</span></button>
+          <button class="btn primary caret" id="btnPowerMenu" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de energía"><svg class="i"><use href="#i-chevron"/></svg></button>
+          <div class="menu" id="powerMenu" role="menu" hidden>
+            <button role="menuitem" data-p="iniciar"><svg class="i"><use href="#i-play"/></svg>Encender</button>
+            <button role="menuitem" data-p="reiniciar-ahora"><svg class="i"><use href="#i-refresh"/></svg>Reiniciar ahora</button>
+            <button role="menuitem" data-p="reiniciar"><svg class="i"><use href="#i-refresh"/></svg>Reiniciar en…</button>
+            <button role="menuitem" data-p="apagar-ahora"><svg class="i"><use href="#i-square"/></svg>Apagar ahora</button>
+            <button role="menuitem" data-p="apagar"><svg class="i"><use href="#i-clock"/></svg>Apagar en…</button>
+            <button role="menuitem" data-p="cerrar"><svg class="i"><use href="#i-pause"/></svg>Cerrar por unas horas / días…</button>
+            <hr>
+            <button role="menuitem" class="danger" data-p="forzar"><svg class="i"><use href="#i-alert"/></svg>Forzar cierre (emergencia)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+    <main id="view">
+      <!-- INICIO -->
+      <section class="view on" id="v-inicio">
+        <div class="bento">
+          <article class="card hero s8">
+            <div class="hero-top">
+              <div>
+                <p class="eyebrow">Estado del servidor</p>
+                <h2 id="heroTitle">—</h2>
+                <p class="muted" id="heroSub">—</p>
+              </div>
+              <div class="ring" id="ringPlayers" role="img" aria-label="Jugadores conectados"><b id="ringNum">0</b><small id="ringMax">/0</small></div>
+            </div>
+            <div class="timeline-wrap">
+              <div class="timeline" id="timeline" aria-label="Disponibilidad de las últimas 24 horas"></div>
+              <div class="tl-legend"><span>hace 24 h</span><span class="muted">encendido</span><span>ahora</span></div>
+            </div>
+          </article>
+
+          <article class="card s4" id="nextCard">
+            <p class="eyebrow">Próximo evento</p>
+            <h3 id="nextTitle">Sin eventos programados</h3>
+            <p class="muted" id="nextSub">Activa el horario en la sección Horario.</p>
+            <div class="count" id="nextCount" hidden>—</div>
+            <button class="btn soft" data-go="programacion">Abrir horario</button>
+          </article>
+
+          <article class="card tile s3" id="tileLag"><p class="eyebrow">Lag real (consola)</p><b class="num">—</b><canvas class="spark" width="240" height="48"></canvas></article>
+          <article class="card tile s3" id="tilePing"><p class="eyebrow">Ping local</p><b class="num">—</b><canvas class="spark" width="240" height="48"></canvas></article>
+          <article class="card tile s3" id="tileCpu"><p class="eyebrow">CPU del servidor</p><b class="num">—</b><canvas class="spark" width="240" height="48"></canvas></article>
+          <article class="card tile s3" id="tileRam"><p class="eyebrow">RAM libre de la PC</p><b class="num">—</b><canvas class="spark" width="240" height="48"></canvas></article>
+
+          <article class="card s8">
+            <div class="card-head"><h3>Latencia</h3><span class="muted small">ms · menos es mejor</span></div>
+            <canvas id="cvLat" class="chart" width="900" height="220"></canvas>
+            <div class="legend"><span><i class="sw a"></i>Ping local</span><span><i class="sw b"></i>Consola del servidor</span></div>
+          </article>
+
+          <article class="card s4">
+            <div class="card-head"><h3>Recomendaciones</h3></div>
+            <ul class="tips" id="tips"></ul>
+          </article>
+
+          <article class="card s12">
+            <div class="card-head"><h3>Actividad reciente</h3><span class="muted small" id="feedInfo"></span></div>
+            <ul class="feed" id="feed"></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- JUGADORES -->
+      <section class="view" id="v-jugadores">
+        <div class="bento">
+          <article class="card s12"><div class="card-head"><h3>Conectados ahora</h3></div><div id="online" class="players"></div></article>
+          <article class="card s4"><div class="card-head"><h3>Whitelist</h3></div>
+            <form class="inline" id="wlForm"><input id="wlName" placeholder="Nombre exacto" maxlength="32" autocomplete="off" aria-label="Nombre del jugador"><button class="btn soft" type="submit"><svg class="i"><use href="#i-plus"/></svg>Agregar</button></form>
+            <ul class="plist" id="wlList"></ul></article>
+          <article class="card s4"><div class="card-head"><h3>Admins (OP)</h3></div><ul class="plist" id="opsList"></ul>
+            <div class="card-head sub"><h3>Baneados</h3></div><ul class="plist" id="banList"></ul></article>
+          <article class="card s4"><div class="card-head"><h3>Equipo de amigos</h3></div>
+            <p class="muted">Crea el equipo <b>otero</b> con todos los de la whitelist: sin fuego amigo y las torretas de <b>K-Turrets</b> no disparan a los miembros del equipo de su dueño.</p>
+            <button class="btn primary" id="teamBtn"><svg class="i"><use href="#i-shield"/></svg>Crear / actualizar equipo</button></article>
+        </div>
+      </section>
+
+      <!-- HORARIO -->
+      <section class="view" id="v-programacion">
+        <div class="bento">
+          <article class="card s12 sch-head">
+            <div>
+              <h3>Horario automático</h3>
+              <p class="muted">Abre y cierra el servidor solo, con avisos dentro del juego. Si lo apagas a mano, el horario no lo vuelve a encender hasta que pulses Encender.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="schActive"><span class="track"></span><span class="lbl">El horario controla el servidor</span></label>
+          </article>
+
+          <article class="card s8">
+            <div class="card-head"><h3>Semana</h3>
+              <label class="switch small"><input type="checkbox" id="schWeekly"><span class="track"></span><span class="lbl">Usar horario semanal</span></label></div>
+            <p class="muted small">Pinta con el mouse las horas en que el servidor debe estar <b>abierto</b> (cada cuadro = 30 min).</p>
+            <div class="grid-wrap"><div class="hours" id="gridHours"></div><div class="wk" id="grid" role="grid" aria-label="Horario semanal"></div></div>
+            <div class="row"><button class="btn soft" data-preset="todo">Todo el día</button><button class="btn soft" data-preset="noches">Tardes y noches (16:00–24:00)</button><button class="btn soft" data-preset="finde">Solo fines de semana</button><button class="btn ghost" data-preset="nada">Limpiar</button></div>
+          </article>
+
+          <article class="card s4">
+            <div class="card-head"><h3>Cerrar por…</h3></div>
+            <p class="muted small">Cierre inmediato con aviso previo; el servidor vuelve a abrir solo.</p>
+            <div class="chips" id="closeFor">
+              <button class="btn soft" data-s="3600">1 hora</button><button class="btn soft" data-s="10800">3 horas</button><button class="btn soft" data-s="28800">8 horas</button>
+              <button class="btn soft" data-s="86400">1 día</button><button class="btn soft" data-s="259200">3 días</button><button class="btn soft" data-s="604800">1 semana</button>
+            </div>
+            <label class="field">Motivo (se ve en el servidor)<input id="closeWhy" maxlength="80" placeholder="Mantenimiento" autocomplete="off"></label>
+            <label class="field">Aviso previo<select id="closeLead"><option value="60">1 minuto</option><option value="300" selected>5 minutos</option><option value="600">10 minutos</option></select></label>
+          </article>
+
+          <article class="card s6">
+            <div class="card-head"><h3>Cierres programados</h3></div>
+            <ul class="cierres" id="cierres"></ul>
+            <form class="stack" id="ciForm">
+              <div class="two"><label class="field">Desde<input type="datetime-local" id="ciDesde" required></label><label class="field">Hasta<input type="datetime-local" id="ciHasta" required></label></div>
+              <label class="field">Motivo<input id="ciMotivo" maxlength="80" placeholder="Opcional" autocomplete="off"></label>
+              <button class="btn soft" type="submit"><svg class="i"><use href="#i-plus"/></svg>Agregar cierre</button>
+            </form>
+          </article>
+
+          <article class="card s6">
+            <div class="card-head"><h3>Avisos y extras</h3></div>
+            <p class="muted small">Cuándo avisar a los jugadores antes de apagar o reiniciar:</p>
+            <div class="chips" id="avisos"></div>
+            <label class="switch"><input type="checkbox" id="rdActivo"><span class="track"></span><span class="lbl">Reinicio diario a las</span></label>
+            <input type="time" id="rdHora" value="05:00" aria-label="Hora del reinicio diario">
+            <label class="switch"><input type="checkbox" id="respAntes"><span class="track"></span><span class="lbl">Respaldo antes de cerrar</span></label>
+          </article>
+
+          <article class="card s12 savebar"><span class="muted" id="schInfo">Los cambios se aplican al guardar.</span><button class="btn primary" id="schSave"><svg class="i"><use href="#i-check"/></svg>Guardar horario</button></article>
+        </div>
+      </section>
+
+      <!-- SERVIDOR: consola + registro + mundo en un solo lugar -->
+      <section class="view" id="v-servidor">
+        <div class="work">
+          <article class="card term-card">
+            <div class="card-head"><h3>Consola del servidor</h3>
+              <label class="switch small"><input type="checkbox" id="logLive" checked><span class="track"></span><span class="lbl">En vivo</span></label></div>
+            <div class="term-tools">
+              <div class="seg" id="logFilters" role="group" aria-label="Filtro"><button class="on" data-f="">Todo</button><button data-f="/ERROR]">Errores</button><button data-f="/WARN]">Avisos</button><button data-f="keep up">Lag</button><button data-f="the game">Jugadores</button></div>
+              <input id="logSearch" class="search" placeholder="Buscar…" aria-label="Buscar en el registro">
+            </div>
+            <pre id="logOut" class="term tall" tabindex="0">Cargando…</pre>
+            <form class="inline cmdbar" id="cmdForm"><span class="prompt" aria-hidden="true">&gt;</span><input id="cmd" list="cmdList" placeholder="Escribe un comando (sin “/”): tp NombreJugador 0 100 0" maxlength="500" autocomplete="off" aria-label="Comando"><button class="btn primary" type="submit">Enviar</button></form>
+            <datalist id="cmdList"></datalist>
+            <p class="muted small">↑ ↓ repiten comandos. Lo que respondan aparece al final del registro, con su hora. Ejemplos: <code>list</code> · <code>help</code> · <code>spark tps</code> · <code>chunky progress</code></p>
+          </article>
+          <aside class="side">
+            <details class="card acc" open><summary>Anuncio, tiempo y clima</summary>
+              <form class="inline" id="sayForm"><input id="sayText" placeholder="Mensaje para todos" maxlength="200" autocomplete="off" aria-label="Mensaje"><button class="btn soft" type="submit">Enviar</button></form>
+              <div class="row"><button class="btn soft" data-a="dia"><svg class="i"><use href="#i-sun"/></svg>Día</button><button class="btn soft" data-a="noche"><svg class="i"><use href="#i-moon"/></svg>Noche</button><button class="btn soft" data-a="despejado">Despejar</button><button class="btn soft" data-a="lluvia">Lluvia</button></div>
+            </details>
+            <details class="card acc" open><summary>Dificultad y reglas</summary>
+              <div class="seg" role="group" aria-label="Dificultad"><button data-a="dificultad" data-v="peaceful">Pacífico</button><button data-a="dificultad" data-v="easy">Fácil</button><button data-a="dificultad" data-v="normal">Normal</button><button data-a="dificultad" data-v="hard">Difícil</button></div>
+              <div id="rules" class="rules"></div>
+            </details>
+            <details class="card acc"><summary>Mundo y whitelist</summary>
+              <div class="row"><button class="btn soft" data-a="guardar">Guardar mundo</button><button class="btn soft" data-go="respaldos">Respaldos…</button></div>
+              <div class="row"><button class="btn soft" data-a="wl_on">Activar whitelist</button><button class="btn soft danger" data-a="wl_off" data-confirm="Sin whitelist entra cualquiera que conozca la IP. ¿Seguro?">Desactivar</button><button class="btn soft" data-a="wl_reload">Recargar</button></div>
+            </details>
+          </aside>
+        </div>
+      </section>
+
+      <!-- RESPALDOS -->
+      <section class="view" id="v-respaldos">
+        <div class="bento">
+          <article class="card hero s8">
+            <p class="eyebrow">Respaldos inteligentes</p>
+            <h2 id="rbTitle">—</h2>
+            <p class="muted" id="rbSub">—</p>
+            <div class="meter" aria-hidden="true"><i id="rbMeter"></i></div>
+            <p class="muted small" id="rbWhy">—</p>
+            <div class="row"><button class="btn primary" id="rbNow"><svg class="i"><use href="#i-archive"/></svg>Respaldar ahora</button><button class="btn soft" id="rbFull">Respaldo completo ahora</button></div>
+            <p class="small" id="rbResult" role="status"></p>
+          </article>
+          <article class="card s4"><p class="eyebrow">Espacio</p><b class="num big" id="rbSize">—</b><p class="muted small" id="rbDisk">—</p><p class="muted small" id="rbCount">—</p></article>
+          <article class="card s6">
+            <div class="card-head"><h3>Cuándo respaldar</h3>
+              <label class="switch small"><input type="checkbox" id="rcAuto"><span class="track"></span><span class="lbl">Automático</span></label></div>
+            <p class="muted small">Solo se respalda si el mundo cambió. La actividad se mide en <b>jugador-minutos</b> (2 jugadores durante 10 min = 20).</p>
+            <div class="two">
+              <label class="field">Actividad que dispara un respaldo<input type="number" id="rcUmbral" min="1" max="1000"></label>
+              <label class="field">Nunca más seguido que (min)<input type="number" id="rcMin" min="5" max="1440"></label>
+              <label class="field">Con cambios, al menos cada (horas)<input type="number" id="rcMax" min="1" max="168"></label>
+              <label class="field">Completo cada (días)<input type="number" id="rcFull" min="1" max="30"></label>
+              <label class="field">Conservar (días)<input type="number" id="rcDias" min="1" max="365"></label>
+              <label class="field">Tope de espacio (GB)<input type="number" id="rcGb" min="1" max="500" step="1"></label>
+            </div>
+            <label class="switch"><input type="checkbox" id="rcVacio"><span class="track"></span><span class="lbl">Respaldar cuando se va el último jugador</span></label>
+            <div class="row"><button class="btn primary" id="rcSave"><svg class="i"><use href="#i-check"/></svg>Guardar reglas</button></div>
+          </article>
+          <article class="card s6">
+            <div class="card-head"><h3>Puntos de restauración</h3><span class="muted small">el más reciente primero</span></div>
+            <ul class="plist rpoints" id="rbList"></ul>
+            <p class="muted small">Restaurar crea una <b>carpeta nueva</b> en <code>respaldos/</code> (nunca pisa tu mundo). Luego apaga el servidor, renombra el mundo actual y pon esa carpeta en su lugar.</p>
+          </article>
+          <article class="card s12"><div class="card-head"><h3>Cómo funciona</h3></div>
+            <ul class="tips"><li class="good"><svg class="i"><use href="#i-check"/></svg><span><b>Solo cuando hay algo que proteger:</b> si nadie jugó y nada cambió, no gasta CPU ni disco.</span></li>
+              <li class="good"><svg class="i"><use href="#i-check"/></svg><span><b>Cuida tu PC:</b> si hay lag o poca RAM libre, espera (hasta 2 h) antes de respaldar.</span></li>
+              <li class="good"><svg class="i"><use href="#i-check"/></svg><span><b>Incremental:</b> un completo cada pocos días y, entre medias, solo los archivos que cambiaron.</span></li>
+              <li class="good"><svg class="i"><use href="#i-check"/></svg><span><b>Siempre antes de apagar o reiniciar</b> si lo activas en Horario, y a mano cuando quieras.</span></li></ul></article>
+        </div>
+      </section>
+
+      <!-- CONEXION -->
+      <section class="view" id="v-conexion">
+        <div class="bento">
+          <article class="card s12"><div class="card-head"><h3>Cómo se conectan tus amigos</h3><span class="muted small" id="cxMode"></span></div><div id="cx"></div></article>
+          <article class="card s6"><div class="card-head"><h3>Playit (túnel)</h3></div><p class="muted small">Sin tocar el router. Sirve con CGNAT.</p><div class="row"><button class="btn soft" data-a="playit_iniciar">Iniciar agente</button><button class="btn soft danger" data-a="playit_detener" data-confirm="Los amigos conectados por el túnel se caen. ¿Seguro?">Detener</button></div></article>
+          <article class="card s6"><div class="card-head"><h3>UPnP (puertos directos)</h3></div><p class="muted small">Conexión directa sin salto extra; el router debe tener UPnP activo.</p><div class="row"><button class="btn soft" data-a="upnp_info">Revisar router</button><button class="btn soft" data-a="upnp_abrir" data-confirm="Abre TCP 25565 y UDP 24454 en el router hacia esta PC. ¿Continuar?">Abrir puertos</button><button class="btn soft" data-a="upnp_cerrar">Cerrar puertos</button></div></article>
+          <article class="card s12"><div class="card-head"><h3>Resultado</h3></div><pre id="cxOut" class="term">—</pre></article>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Diálogo de energía -->
+<dialog id="dlgPoder" aria-labelledby="dpTitle">
+  <form method="dialog" id="dpForm" class="dlg">
+    <h3 id="dpTitle">Apagar el servidor</h3>
+    <p class="muted" id="dpHelp"></p>
+    <fieldset id="dpWhen"><legend>¿Cuándo?</legend>
+      <label class="radio"><input type="radio" name="cuando" value="0"> Ahora</label>
+      <label class="radio"><input type="radio" name="cuando" value="60"> En 1 minuto</label>
+      <label class="radio"><input type="radio" name="cuando" value="300" checked> En 5 minutos</label>
+      <label class="radio"><input type="radio" name="cuando" value="600"> En 10 minutos</label>
+      <label class="radio"><input type="radio" name="cuando" value="custom"> En <input type="number" id="dpCustom" min="1" max="1440" value="15" aria-label="Minutos"> minutos</label>
+    </fieldset>
+    <fieldset id="dpFor" hidden><legend>¿Por cuánto tiempo?</legend>
+      <div class="chips" id="dpDur"><button type="button" class="btn soft" data-s="3600">1 h</button><button type="button" class="btn soft" data-s="10800">3 h</button><button type="button" class="btn soft" data-s="28800">8 h</button><button type="button" class="btn soft" data-s="86400">1 día</button><button type="button" class="btn soft" data-s="259200">3 días</button></div>
+    </fieldset>
+    <label class="field">Motivo (opcional, lo ven los jugadores)<input id="dpWhy" maxlength="80" placeholder="Mantenimiento" autocomplete="off"></label>
+    <p class="muted small" id="dpWarn">Los jugadores recibirán avisos en pantalla y el mundo se guarda antes de cerrar.</p>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" id="dpCancel" type="button">Cancelar</button><button class="btn primary" id="dpOk" type="submit" value="ok">Confirmar</button></div>
+  </form>
+</dialog>
+
+<!-- Paleta de comandos -->
+<dialog id="dlgPalette" aria-label="Buscar acciones">
+  <div class="pal"><svg class="i"><use href="#i-search"/></svg><input id="palInput" placeholder="Escribe una acción: encender, reiniciar, día, respaldo…" autocomplete="off" aria-label="Buscar acciones"></div>
+  <ul id="palList" role="listbox"></ul>
+</dialog>
+
+<div id="toasts" aria-live="polite" aria-atomic="false"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+OTERO REALM - JAVA EDITION 2026  (Minecraft 1.20.1 + Fabric)
+===========================================================
+
+Requisitos: Windows 10/11, ~6 GB libres en disco, 8 GB de RAM o mas.
+
+1) Descomprime esta carpeta (clic derecho > Extraer todo).
+2) Abre "config-cliente.env" con el Bloc de notas y pon la direccion del servidor:
+      SERVIDOR_IP=la.direccion.que.te.paso.Ali:25565
+   (RAM_CLIENTE=auto calcula la RAM segun tu PC; puedes poner 4G, 6G, etc.)
+3) Doble clic a INSTALAR-CLIENTE.bat. Descarga los mods (varios minutos la 1a vez) y crea el perfil.
+   Si se corta el internet, vuelve a ejecutarlo: continua donde se quedo.
+4) Abre tu launcher de Minecraft:
+   - Launcher oficial: elige el perfil "Otero Realm Java Edition 2026" y dale Jugar.
+   - SKLauncher / Legacy Launcher (no premium): elige la version
+       fabric-loader-0.19.3-1.20.1
+     y en "carpeta del juego" pon:  %APPDATA%\.minecraft\OteroRealm2026
+5) Entra a multijugador: el servidor "Otero Realm Java Edition 2026" ya sale en la lista.
+
+IMPORTANTE (no premium):
+ - Tu nombre de jugador debe ser EXACTAMENTE el que Ali agrego a la whitelist.
+ - Chat de voz: por defecto es "pulsar para hablar" con Bloq Mayus; pulsa V para abrir el menu y cambiar a activacion por voz.
+   Solo se oye a quien este cerca de ti.
+   Si ves el icono del enchufe desconectado, el servidor no tiene abierto el puerto UDP de voz: avisale a Ali.
+ - Si Minecraft se cierra con "out of memory", cambia RAM_CLIENTE en config-cliente.env y ejecuta de nuevo el instalador.

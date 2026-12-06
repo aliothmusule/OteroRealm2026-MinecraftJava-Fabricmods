@@ -1,0 +1,23 @@
+# Normaliza saltos de línea: scripts de shell y código en LF; instaladores de Windows en CRLF.
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.java text eol=lf
+*.rs text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.env text eol=lf
+*.example text eol=lf
+*.tsv text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.exe binary

@@ -1,0 +1,19 @@
+OTERO REALM - JAVA EDITION 2026 :: SERVIDOR (laptop)
+====================================================
+
+Requisitos: Windows (con Git for Windows: https://git-scm.com/download/win) o Linux. SSD, 8 GB+ de RAM.
+
+1) Descomprime esta carpeta donde quieras (ruta corta, ej. C:\OteroRealm).
+2) Ejecuta en Git Bash / terminal:   ./instalar.sh
+   (descarga Java 17 portable, Fabric 1.20.1 y los ~243 mods del servidor verificando SHA-512)
+3) Edita config.env: RAM_MAX (ej. 5G en laptop de 8 GB), JUGADORES= y ADMINS= (nombres exactos, separados por coma).
+4) INICIAR.bat   (servidor + panel web en http://127.0.0.1:8765)
+   o INICIAR-CONSOLA.bat (CONSOLA PURA: sin panel, sin Python; escribes los comandos en esa ventana)
+5) De noche, sin jugadores:  PREGENERAR.bat  (Chunky; radio en PREGEN_RADIO; se apaga solo).
+   OJO: tiene CANDADO. Solo funciona con MODPACK_CERRADO=true en config.env (ponlo cuando ya no vayas a cambiar mods).
+   Para saber si la laptop aguanta como servidor: PROBAR-LAPTOP.bat
+6) Para jugar desde fuera de tu casa:  CONECTAR.bat  (menu: IPs/CGNAT, UPnP, playit.gg)
+
+Consola del servidor: escribe comandos sin "/" (ej: whitelist add Nombre, op Nombre, stop).
+En la laptop: plan de energia "Alto rendimiento", desactiva suspension, y dejala conectada al cargador.
+Respaldo del mundo (con el servidor apagado): ./respaldo.sh

@@ -1,0 +1,73 @@
+# ===== Secretos y datos personales =====
+servidor/.rcon-pass
+servidor/server.properties
+servidor/config.env
+cliente/config-cliente.env
+servidor/whitelist.json
+servidor/ops.json
+servidor/usercache.json
+servidor/banned-*.json
+servidor/config/voicechat/voicechat-server.properties
+servidor/_playit/
+**/playit.toml
+.env
+*.key
+*.pem
+
+# ===== Datos de ejecucion (mundo, registros, métricas, respaldos) =====
+servidor/OteroRealm2026/
+servidor/world/
+servidor/logs/
+servidor/crash-reports/
+servidor/monitor/
+servidor/respaldos/
+servidor/backups/
+servidor/.panel.lock
+servidor/.reiniciar
+servidor/.apagar
+servidor/eula.txt
+servidor/*.lnk
+*.lnk
+servidor-consola.out
+servidor-consola.chk
+servidor-run.log
+*.log
+*.out
+*.chk
+
+# ===== Binarios y descargas (se regeneran con instalar.sh / construir_mods.py) =====
+servidor/_java/
+servidor/libraries/
+servidor/mods/
+servidor/.fabric/
+servidor/fabric-server-launch.jar
+servidor/server.jar
+servidor/versions/
+servidor/moddata/
+servidor/modernfix/
+servidor/patchouli_books/
+servidor/pfm/
+servidor/scripts/cerrado/target/
+cliente/payload/mods/*.jar
+cliente/payload/modernfix/
+*.jar
+*.exe
+!servidor/scripts/cerrado.exe
+
+# ===== Paquetes generados (subirlos como Releases, no al repositorio) =====
+dist/
+
+# ===== Basura de entorno =====
+__pycache__/
+*.pyc
+*.tmp
+*.bak
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+servidor/usernamecache.json
+
+# nombres de jugadores en caches de mods
+**/usernamecache.json
+**/usercache.json

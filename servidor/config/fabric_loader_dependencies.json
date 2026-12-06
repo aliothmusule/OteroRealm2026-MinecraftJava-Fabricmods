@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "overrides": {
+    "kleeslabs": {
+      "-depends": {
+        "balm-fabric": "IGNORED"
+      }
+    },
+    "climaterivers": {
+      "-depends": {
+        "terrablender": "IGNORED"
+      }
+    },
+    "biomeswevegone": {
+      "-depends": {
+        "terrablender": "IGNORED"
+      }
+    },
+    "certain_questing_additions": {
+      "-depends": {
+        "ftbquests": "IGNORED"
+      }
+    },
+    "netherportalfix": {
+      "-depends": {
+        "balm-fabric": "IGNORED"
+      }
+    }
+  }
+}

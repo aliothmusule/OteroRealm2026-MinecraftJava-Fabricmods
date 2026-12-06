@@ -1,0 +1,46 @@
+# Guía del cliente — cómo entrar a Otero Realm Java Edition 2026
+
+Para jugadores. La versión ilustrada es `GUIA-PASO-A-PASO.pdf`.
+
+## Requisitos
+
+- Windows 10 u 11 (64 bits), 8 GB de RAM o más, 8 GB libres en disco.
+- Minecraft Java instalado (launcher oficial o SKLauncher), abierto al menos una vez.
+- `OteroRealm2026-Amigos.zip` (lo entrega el administrador).
+- Su **nombre de jugador registrado** por el administrador (exacto, con mayúsculas y guiones bajos).
+
+## Instalación (launcher oficial o SKLauncher)
+
+1. Guarde el zip en el Escritorio, clic derecho → **Extraer todo...** → **Extraer**.
+2. (Opcional) Abra `config-cliente.env` con el Bloc de notas:
+   - `SERVIDOR_IP=` dirección del servidor (ya viene configurada; acepta varias separadas por coma).
+   - `RAM_CLIENTE=auto` (elige 3–8 GB según su PC) o un valor fijo como `6G`.
+3. Doble clic a **`INSTALAR-CLIENTE.bat`**. Si Windows muestra "Windows protegió su PC": **Más información → Ejecutar de todas formas**.
+4. Espere hasta ver **LISTO** (5–30 min la primera vez). Si se corta, vuelva a ejecutarlo: continúa donde quedó.
+5. Abra el launcher y elija el perfil **Otero Realm Java Edition 2026** → **JUGAR** (la primera carga tarda varios minutos).
+   - **SKLauncher / Legacy Launcher:** elija la versión `fabric-loader-0.19.3-1.20.1` y, como carpeta del juego,
+     `%APPDATA%\.minecraft\OteroRealm2026`.
+6. **Multijugador** → *Otero Realm Java Edition 2026* → **Unirse al servidor**. Si no aparece: *Añadir servidor* con la dirección dada.
+
+## Alternativa: Modrinth App o Prism Launcher
+
+Importe `OteroRealm2026.mrpack` (*Importar modpack*). Estos launchers piden cuenta Microsoft para iniciar sesión; los jugadores no premium
+deben usar el instalador de arriba con SKLauncher.
+
+## Chat de voz
+
+- Por defecto: mantener **Bloq Mayús** para hablar. **V** abre el menú de voz (micrófono, activación por voz).
+- Solo se oye a quien esté cerca.
+- Icono de enchufe desconectado = la voz no llega al servidor: avise al administrador.
+- Si Windows pregunta por el micrófono, permita el acceso.
+
+## Problemas frecuentes
+
+| Síntoma | Acción |
+|---|---|
+| "Cliente incompatible" / "handshake failure" | Ejecute otra vez `INSTALAR-CLIENTE.bat`. |
+| "You are not whitelisted" | Pida al administrador que registre su nombre exacto. |
+| Minecraft se cierra al abrir | Cierre otros programas; ajuste `RAM_CLIENTE` y reinstale. |
+| Pocos FPS | Opciones → Vídeo → distancia de renderizado 8, sin shaders. |
+| "REI not yet fully initialized" | El buscador de recetas aún carga; espere 1–3 min. No es un error. |
+| Carga muy lenta al abrir | Normal con ~480 mods (varios minutos la primera vez). |

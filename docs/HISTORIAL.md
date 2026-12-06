@@ -1,0 +1,125 @@
+# Historial de cambios
+
+Registro cronológico de lo que se fue agregando al proyecto (funciones, mods, correcciones y pruebas).
+Para la visión general, consulta el [README](../README.md).
+
+## Monitor y comandos remotos (agregado después)
+* **Panel web local:** `servidor/MONITOR.bat` → http://127.0.0.1:8765 (solo accesible desde la misma PC). Se inicia solo con `iniciar.sh`
+  si hay Python 3 (`MONITOR=false` en `config.env` lo apaga). Mide cada 10 s: ping de estado, **latencia real de la consola** (indica lag
+  del hilo principal), CPU/RAM del servidor, RAM libre de la PC, jugadores, errores/avisos del log y retrasos "Can't keep up".
+  Historial en `servidor/monitor/datos-AAAAMMDD.jsonl` y alertas en `servidor/monitor/eventos.log`.
+  Limitaciones: no da TPS exacto ni el ping de cada jugador (spark no responde por RCON); para la ruta externa usa `MONITOR_EXTERNO`.
+* **Comandos con el servidor encendido:** `./comando.sh gamemode creative Nombre` (RCON en 127.0.0.1:25575, clave aleatoria en `servidor/.rcon-pass`;
+  **no abras/redirijas el puerto 25575** en el router).
+* **Túneles playit:** se crean en tu cuenta de playit.gg y sus direcciones van en `PLAYIT_JAVA` y `PLAYIT_VOZ` de `config.env` (no se publican en el repositorio).
+  El agente de playit debe estar abierto mientras se juega. Reinicia el servidor para aplicar `VOZ_HOST`.
+* **Diagnóstico 2026-12-04:** con servidor (4 GB) + cliente (6 GB) en la misma PC de 13.9 GB quedaron 0.2 GB libres y CPU al 99 %:
+  retrasos de hasta 2 min. No hay CGNAT (la traza sale a IP pública en el salto 2), UPnP no respondió → habilitarlo o abrir puertos en el router.
+
+## Actualización (2026-12-04, noche)
+**Mods agregados** (compatibles 1.20.1 Fabric, probados arrancando el servidor y revisados por dependencias; 267 mods en servidor / 346 en cliente):
+| Mod | Para qué |
+|---|---|
+| **Security** (kilhaden) | Estilo SecurityCraft: keypads con código, *Block Reinforcer* (bloques indestructibles salvo para el dueño), minas, cámaras, púas, puertas secretas, trampas. |
+| **K-Turrets** + Satako (librería) | 6 torretas y 6 drones de defensa. |
+| **Lock & Block** + OPAC (ya estaban) | Tarjetas/lectores, teclados, claims y parties. |
+| **Heart Crystals** | Cristales de corazón que suben la vida máxima al usarlos. |
+| **Extra Golems** (Fabric) | Decenas de golems (se hacen con *Golem Spell* + calabaza tallada). |
+| **Paladin's Furniture** | Muebles funcionales. |
+| **Fossils and Archeology: Revival** | Dinosaurios (por fósiles/ADN; es el más pesado: 29 MB). Quitarlo: borrar su jar y el de BOVAW87Z en servidor **y** clientes, o quitarlo de `EXTRAS` y reconstruir. |
+
+> **SecurityCraft de Karmaland no existe para Fabric**: es solo Forge/NeoForge. "Security" + K-Turrets + Lock & Block es lo más parecido en Fabric 1.20.1.
+> Si quieres SecurityCraft de verdad habría que cambiar todo el pack a Forge (Better MC [FORGE] BMC4): es otro modpack completo.
+> "Willy" no lo pude identificar con certeza; Fossils and Archeology (597 mil descargas) es el dino más completo en Fabric. Alternativas: *Prehistoric Dinosaurs*, *Jurassic Saga*.
+> Los corazones de Vegetta pueden ser Heart Crystals; si era otro mod (p. ej. Lifesteal, que roba corazones en PvP) se cambia fácil.
+
+**Marca Otero Realm:** logo (letras recortadas de `iconos/oterorealmicono.jpg`, con transparencia), fondo del menú y de la pantalla de carga
+(`iconos/oterofondo.jpg`), título de ventana, ícono del servidor/launcher/ventana. Se regenera con `python herramientas/crear_marca.py`.
+Se quitó el *Modpack Update Checker* (avisaba de versiones del Better MC original). El "Bisect Server Hosting" del menú sigue (es del pack original).
+
+**Panel de administración** (`http://127.0.0.1:8765`, `servidor/MONITOR.bat`): pestañas Resumen, Jugadores (modo de juego, curar, TP, dar items, kick/ban, OP,
+whitelist), Servidor (anuncios, día/noche, clima, dificultad, gamerules, guardar, respaldo, reiniciar/apagar), Consola (cualquier comando), Registro y Conexión.
+Seguridad: solo 127.0.0.1, token por sesión, validación de Host/Origin, entradas validadas y todo auditado en `servidor/monitor/admin.log`.
+Consumo: ~15 s entre mediciones y llamadas directas a Windows (sin PowerShell).
+
+**Conexión lista de dos formas** (`CONEXION=playit | upnp | ambos | ninguno` en `config.env`, se aplica al iniciar): playit usa los túneles ya creados;
+upnp abre y cierra los puertos del router solo (necesita UPnP activo en el router). `./conectar.sh direcciones` imprime lo que debes compartir.
+`SERVIDOR_IP` en `config-cliente.env` acepta varias direcciones separadas por coma (crea varias entradas en la lista de servidores).
+
+## Panel 2.0 (2026-12-05)
+**Abrir:** `servidor/PANEL.bat` (o el acceso directo "Otero Realm - Panel") → http://127.0.0.1:8765. El panel es **independiente del servidor**: sigue vivo cuando el
+servidor está apagado, y desde él se puede **encender, apagar y reiniciar**. `INICIAR.bat` lo levanta si no está corriendo.
+
+| Función | Cómo |
+|---|---|
+| **Botón de energía** (arriba a la derecha) | Encender · Reiniciar/Apagar ahora o "en N min" · Cerrar por horas/días · Forzar cierre (emergencia, con confirmación). |
+| **Cuenta atrás con avisos en el juego** | `tellraw` + `title` + sonido a los jugadores en 10, 5, 1 min, 30 s y 10…1 s (configurable). Al llegar a 0: guarda el mundo, expulsa con el motivo y manda `stop`. Botones **Posponer 10 min** y **Cancelar**. |
+| **Horario** | Semana pintando cuadros de 30 min + cierres puntuales (de una fecha a otra) + "Cerrar por 1 h / 3 h / 8 h / 1 día / 3 días / 1 semana" + reinicio diario + respaldo antes de cerrar. Interruptor maestro "El horario controla el servidor" (apagado por defecto). |
+| **Servidor "Cerrado"** | Mientras el servidor está apagado, `scripts/cerrado.exe` (Rust, ~300 KB, ~4 MB RAM, sin dependencias) ocupa el puerto: la lista de servidores muestra "Servidor cerrado / apagado" con el motivo y **la hora a la que abre**, y al intentar entrar sale el mismo mensaje. Respaldo en Python: `scripts/cerrado.py`. Código fuente: `scripts/cerrado/`. |
+| **Avisos para ti** | Banner (rojo = caída inesperada, ámbar = apagado/cuenta atrás/lag, azul = cerrado por horario), notificación del navegador (botón de campana), sonido, estado en el título de la pestaña. Nada sale a internet. |
+| **Jugadores** | Modo de juego, curar, alimentar, TP, dar items, mensajes, expulsar, banear, OP, whitelist y **equipo "otero"** (sin fuego amigo; las torretas de K-Turrets no disparan a los miembros del equipo de su dueño). |
+| **Ctrl+K** | Paleta de acciones rápidas. Tema claro/oscuro con el botón de la luna. |
+
+Reglas: apagar a mano deja una *retención*: el horario no vuelve a encender solo hasta que pulses **Encender**. Encender a mano en horario cerrado crea una excepción hasta el próximo cambio.
+
+**Pruebas del panel:** `python herramientas/probar_horario.py` (cálculo del horario, 16 pruebas), `python herramientas/probar_panel.py` (34 pruebas de extremo a extremo con un
+servidor simulado `herramientas/fake_mc.py`: encender, cuenta atrás con `tellraw/title`, `save-all → kick → stop`, cancelar, posponer, reiniciar, cierre programado que cierra y reabre solo,
+seguridad de token/Host) y `python herramientas/aceptacion_real.py` (con Java real).
+
+**Mods agregados después:** The Twilight Forest (port Fabric no oficial 1.4.7, 27 MB), Heart Crystals, Extra Golems, K-Turrets, Security, Paladin's Furniture, Fossils & Archeology.
+Dimensiones que ya tenía el pack: The Aether, Deeper and Darker, Eden Ring, Bumblezone, BetterEnd/BetterNether, Bygone Nether.
+
+## Consola pura, respaldos inteligentes y panel unificado (2026-12-05)
+**Servidor sin interfaz (consola pura):** `servidor/INICIAR-CONSOLA.bat` o `./iniciar.sh --consola` (también con `MONITOR=false` en `config.env`).
+No arranca panel, no necesita Python, **no abre RCON** y los comandos se escriben en esa misma ventana (`list`, `say Hola`, `stop`…). Abre y cierra la conexión
+(playit/UPnP) por sí mismo. Verificado con Java real (`herramientas/probar_consola.sh`). Sin panel no hay "Cerrado", horarios ni respaldos automáticos (esos son del panel).
+Servidor con panel: `INICIAR.bat` (como antes). Solo el panel: `PANEL.bat`.
+
+**Panel:** ahora son 6 secciones — Inicio · Jugadores · **Servidor** (consola en vivo + registro con filtros + barra de comandos + mundo/clima/reglas, todo en una pantalla) ·
+**Respaldos** · Horario · Conexión.
+
+**Respaldos inteligentes** (`scripts/respaldos.py`, sección Respaldos):
+* Mide la **actividad** en jugador-minutos y solo respalda si el mundo **cambió**. Dispara por: actividad acumulada (def. 20), "se fue el último jugador" (tras 2 min), o ≥ 6 h con cambios.
+  Nunca más seguido que 30 min. Si hay lag o poca RAM libre, **espera** (hasta 2 h).
+* **Ligero:** corre en un proceso aparte con prioridad baja; los `.mca` (ya comprimidos) no se recomprimen; el mundo se pausa con `save-off / save-all flush / save-on`.
+* **Incremental:** completo cada 3 días y, entre medias, solo los archivos que cambiaron (un incremental de prueba pesó una fracción del completo). Retención por **cadenas** (14 días, tope 10 GB;
+  nunca borra la última), así ningún punto de restauración queda roto. Configurable en el panel.
+* **Restaurar** siempre a una carpeta nueva (`respaldos/restaurado_<id>`), sin tocar el mundo vivo; por línea de comandos: `python scripts/respaldos.py --restaurar . <id> <destino>` / `--listar .`.
+* Pruebas: `python herramientas/probar_respaldos.py` (23 pruebas).
+
+**Bug importante encontrado y corregido:** el mod *Pack Analytics* (telemetría del pack original) dejaba **Java colgado después de `stop`** (3.6 GB sin liberar, y "Reiniciar" nunca volvía a
+encender). Se eliminó del pack y además el panel ahora termina a Java si no sale solo tras apagar.
+Twilight Forest (port Fabric 1.4.7) ya está incluido y cargando (`twilightforest:twilight_forest`).
+
+**Pruebas con Java real:** `python herramientas/aceptacion_real.py` (apagar con cuenta atrás → Java sale → "Cerrado" → encender → responde) y `bash herramientas/probar_consola.sh` (consola pura).
+
+**AppleSkin** (2026-12-05): muestra saciedad/hambre de lo que vas a comer (Fabric 1.20.1, v2.5.2). Va en cliente y servidor.
+Lista completa y ordenada de los 346 mods: [`docs/LISTA-DE-MODS.md`](docs/LISTA-DE-MODS.md) (se regenera con `python herramientas/listar_mods.py <carpeta_mods>`).
+
+**Más mods (2026-12-05):** Naturalist (47 animales), Immersive Aircraft (aviones/dirigibles), Mythic Metals (+Alloy Forgery), Enderman Overhaul (+20 endermans; arregla los avisos de
+Ender's Delight) y **Essential Commands** (`/home /tpa /back /warp /spawn`, **solo servidor**: los jugadores no lo instalan; `SERVER_ONLY` en `construir_mods.py`).
+Candidatos investigados y pendientes de decidir: EasyAuth (login para no premium), Ledger (rollback anti-grief), Lootr, Better Combat, Simply Swords, Wizards + Spell Engine,
+Traveler's Backpack, Botania, Ad Astra, True Ending. Ver `herramientas/investigar_mods.py`.
+
+**Cuadros con tus imágenes y GIF (2026-12-05):**
+* **Immersive Paintings** — arrastra una imagen, usa una captura o pega una URL y se vuelve un cuadro (pixelado estilo Minecraft). Funciona en servidor: las imágenes se guardan en el mundo
+  (límites de ancho de banda/almacenamiento en su archivo de config). Imágenes estáticas, no animadas.
+* **Vista** — televisiones que reproducen **GIF/video**: cassettes con GIF incluidos (se agregan más con datapack/resourcepack) y el bloque *Wave Gate* que muestra una URL directa (`.gif`, `.mp4`…);
+  el Wave Gate es solo creativo salvo que se active en su config. Aviso: con shaders de Iris los TV se ven peor, y cada jugador descarga el medio desde esa URL (su IP queda expuesta al sitio que lo aloje).
+
+**Corrección:** el panel ya no puede abrirse dos veces (en Windows el puerto se podía abrir duplicado y los dos paneles se estorbaban): si ya hay uno, el segundo sale solo.
+
+## Candado de pre-generación y guía para amigos (2026-12-05)
+**Candado (`MODPACK_CERRADO` en `servidor/config.env`, por defecto `false`).** Pre-generar con Chunky fija el terreno con los mods de ese momento; mods agregados después solo
+afectan al terreno nuevo. Por eso `PREGENERAR.bat` / `iniciar.sh --pregen`:
+* **se niega** mientras el candado esté cerrado (`false`): ponlo en `true` solo cuando el modpack sea definitivo;
+* al terminar guarda en `monitor/pregen.txt` la **firma de los mods** (nombre + tamaño de cada jar), el radio, el mundo y la fecha;
+* si ya está pre-generado con los **mismos** mods y radio suficiente → dice "no hace falta" y sale;
+* si los mods **cambiaron** desde entonces → se niega (código 4) y explica: borrar el mundo y pre-generar de cero, o `--forzar` para seguir sobre lo existente (terreno mezclado);
+* al arrancar normal avisa si la pre-generación quedó desactualizada, y el panel (Inicio → Recomendaciones) muestra el estado: sin pre-generar / vigente / desactualizada.
+`PREGEN_RADIO` baja a 1500 (mapa de 3000x3000). El panel y bash calculan la misma firma (verificado).
+
+**Guía para amigos:** `cliente/LEEME-PASO-A-PASO.pdf` (13 páginas, letra grande, dibujos; también `dist/GUIA-PASO-A-PASO.pdf`). Va dentro de `OteroRealm2026-Amigos.zip`.
+Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install reportlab`).
+
+**Datapack sin televisores:** `Otero_sin_televisores.zip` (Paxi) quita del crafteo TV, Big TV y TV Box de WATERFrAMES; quedan Marco, Proyector y Control remoto. Comprobado: el servidor lo reporta activo.

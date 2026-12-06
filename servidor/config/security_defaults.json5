@@ -1,0 +1,17 @@
+{
+	// _modVersion: 1.20.1-0.1.7
+	"blockReinforcerLvl1Durability": 300,
+	"blockReinforcerLvl2Durability": 4500,
+	"blockRemoverDurability": 500,
+	"highlightReinforcedBlocks": false,
+	"wireToolDurability": 300,
+	"keypadBlockAutolockTime": 60,
+	"maskCodes": false,
+	"requiredPermissionLevelToClearAllWireConnections": 4,
+	"requiredPermissionLevelToBanRecipes": 4,
+	"bannedRecipes": [],
+	"sentryAttacksPlayers": true,
+	"sentryAttacksHostileMobs": true,
+	"teslaCoilAttacksPlayers": true,
+	"teslaCoilAttacksHostileMobs": true
+}

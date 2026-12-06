@@ -1,0 +1,30 @@
+{
+	// Block Reinforcer Level 1 durability (default 300)
+	"blockReinforcerLvl1Durability": 300,
+	// Block Reinforcer Level 2 durability (default 4500)
+	"blockReinforcerLvl2Durability": 4500,
+	// Block Remover durability (default 500)
+	"blockRemoverDurability": 500,
+	// Highlight reinforced blocks with a darker tint
+	"highlightReinforcedBlocks": false,
+	// Wire Tool durability (default 300)
+	"wireToolDurability": 300,
+	// KeypadBlock autolock time in ticks 20 ticks = 1 second (default 60 ticks)
+	"keypadBlockAutolockTime": 60,
+	// Mask codes in inputs like Keypad or AccessBlock
+	"maskCodes": false,
+	// Required level to be able to clear all wire connections (0=all, 1=moderator, 2=gamemaster, 3=admin, 4=owner)
+	"requiredPermissionLevelToClearAllWireConnections": 4,
+	// Required level to be able to ban recipes (0=all, 1=moderator, 2=gamemaster, 3=admin, 4=owner)
+	"requiredPermissionLevelToBanRecipes": 4,
+	// Banned Recipes
+	"bannedRecipes": [],
+	// Whether the Sentry attacks other players
+	"sentryAttacksPlayers": true,
+	// Whether the Sentry attacks hostile mobs
+	"sentryAttacksHostileMobs": true,
+	// Whether the TeslaCoil attacks other players
+	"teslaCoilAttacksPlayers": true,
+	// Whether the TeslaCoil attacks hostile mobs
+	"teslaCoilAttacksHostileMobs": true
+}

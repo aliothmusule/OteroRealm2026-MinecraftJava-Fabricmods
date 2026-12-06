@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otero Realm Panel</title>
+<style>
+  :root { --bg:#f4f6fb; --card:#fff; --ink:#18202f; --mute:#5b6679; --line:#e1e6ef; --ok:#12805c; --warn:#b36200; --bad:#c0262d;
+          --c1:#2563eb; --c2:#d97706; --c3:#7c3aed; --pill:#e8eefc; --btn:#eef2fb; --btnh:#dfe7f8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1420; --card:#161e2e; --ink:#e8edf6; --mute:#93a0b7; --line:#263147; --ok:#34d399; --warn:#fbbf24;
+          --bad:#f87171; --c1:#60a5fa; --c2:#fbbf24; --c3:#a78bfa; --pill:#1d2a44; --btn:#1e2a42; --btnh:#2a3a5c; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,Segoe UI,sans-serif; }
+  main { max-width:1120px; margin:0 auto; padding:18px 16px 50px; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:12px; justify-content:space-between; margin-bottom:12px; }
+  h1 { font-size:20px; margin:0; } h1 small { color:var(--mute); font-weight:400; margin-left:8px; font-size:13px; }
+  .verdict { padding:9px 15px; border-radius:12px; font-weight:600; background:var(--card); border:1px solid var(--line); border-left-width:6px; }
+  .verdict.ok { border-left-color:var(--ok); } .verdict.warn { border-left-color:var(--warn); } .verdict.bad { border-left-color:var(--bad); }
+  .verdict span { display:block; font-weight:400; color:var(--mute); font-size:13px; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  nav button { border:1px solid var(--line); background:var(--card); color:var(--ink); padding:8px 14px; border-radius:99px; cursor:pointer; font:inherit; }
+  nav button[aria-selected="true"] { background:var(--c1); color:#fff; border-color:var(--c1); }
+  nav button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--c3); outline-offset:2px; }
+  .tab { display:none; } .tab.on { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .kpi b { display:block; font-size:24px; font-variant-numeric:tabular-nums; } .kpi small { color:var(--mute); }
+  .kpi.warn b { color:var(--warn); } .kpi.bad b { color:var(--bad); } .kpi.ok b { color:var(--ok); }
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:10px; margin-bottom:14px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:10px; }
+  .two .panel { margin-bottom:0; }
+  .panel h2 { font-size:14px; margin:0 0 10px; }
+  canvas { width:100%; height:190px; display:block; }
+  .leg { display:flex; gap:14px; font-size:12px; color:var(--mute); margin-top:6px; flex-wrap:wrap; }
+  .leg i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; }
+  ul.l { list-style:none; margin:0; padding:0; font-size:13px; max-height:280px; overflow:auto; }
+  ul.l li { padding:6px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; } ul.l li:last-child { border:0; }
+  time { color:var(--mute); font-variant-numeric:tabular-nums; min-width:62px; }
+  .tag { font-size:11px; font-weight:700; padding:1px 7px; border-radius:99px; background:var(--pill); align-self:flex-start; }
+  .tag.ERROR { color:var(--bad); } .tag.LAG { color:var(--warn); } .tag.JUGADOR { color:var(--c1); }
+  .btn { border:1px solid var(--line); background:var(--btn); color:var(--ink); padding:6px 11px; border-radius:8px; cursor:pointer; font:inherit; font-size:13px; }
+  .btn:hover { background:var(--btnh); } .btn.peligro { color:var(--bad); border-color:var(--bad); } .btn.ok { color:var(--ok); }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0; }
+  input, select { font:inherit; font-size:13px; padding:6px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  input.w { flex:1; min-width:160px; }
+  .jug { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .jug h3 { margin:0 0 4px; font-size:15px; } .jug .tagr { font-size:11px; color:var(--mute); margin-left:6px; font-weight:400; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; margin:8px 0 0; max-height:320px; overflow:auto; font:12.5px/1.4 ui-monospace,Consolas,monospace; white-space:pre-wrap; word-break:break-all; }
+  .foot { color:var(--mute); font-size:12px; margin-top:8px; }
+  .toast { position:fixed; right:14px; bottom:14px; max-width:420px; background:var(--card); border:1px solid var(--line); border-left:5px solid var(--ok); border-radius:10px; padding:10px 14px; box-shadow:0 6px 24px #0004; display:none; white-space:pre-wrap; font-size:13px; z-index:9; }
+  .toast.err { border-left-color:var(--bad); }
+  .addr { display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; } .addr code { background:var(--bg); padding:3px 8px; border-radius:6px; border:1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Otero Realm <small>Java Edition 2026 · panel de administración</small></h1>
+    <div id="verdict" class="verdict">Cargando…<span></span></div>
+  </header>
+  <nav role="tablist" id="nav"></nav>
+
+  <!-- RESUMEN -->
+  <section class="tab" id="t-resumen">
+    <div class="grid" id="kpis"></div>
+    <div class="two">
+      <div class="panel"><h2>Latencia (ms): menos es mejor</h2><canvas id="c1" aria-label="Gráfica de latencia"></canvas>
+        <div class="leg"><span><i style="background:var(--c1)"></i>Ping local</span><span><i style="background:var(--c2)"></i>Consola del servidor</span><span id="legExt" hidden><i style="background:var(--c3)"></i>Ruta externa</span></div></div>
+      <div class="panel"><h2>CPU del servidor y RAM libre de la PC</h2><canvas id="c2" aria-label="Gráfica de CPU y RAM"></canvas>
+        <div class="leg"><span><i style="background:var(--c1)"></i>CPU servidor (%)</span><span><i style="background:var(--c2)"></i>RAM libre PC (GB ×10)</span></div></div>
+    </div>
+    <div class="panel"><h2>Eventos recientes</h2><ul class="l" id="ev"></ul></div>
+    <div class="foot" id="foot"></div>
+  </section>
+
+  <!-- JUGADORES -->
+  <section class="tab" id="t-jugadores">
+    <div class="panel"><h2>Conectados ahora</h2><div id="online">Cargando…</div></div>
+    <div class="two">
+      <div class="panel"><h2>Whitelist (pueden entrar)</h2>
+        <div class="row"><input id="wlNombre" class="w" placeholder="Nombre exacto del jugador" maxlength="32"><button class="btn ok" id="wlAdd">Agregar</button></div>
+        <div id="wl"></div></div>
+      <div class="panel"><h2>Admins (OP) y baneados</h2><div id="ops"></div><h2 style="margin-top:12px">Baneados</h2><div id="bans"></div></div>
+    </div>
+  </section>
+
+  <!-- SERVIDOR -->
+  <section class="tab" id="t-servidor">
+    <div class="two">
+      <div class="panel"><h2>Mensaje a todos</h2><div class="row"><input id="say" class="w" placeholder="Texto del anuncio" maxlength="200"><button class="btn" id="sayBtn">Enviar</button></div>
+        <h2 style="margin-top:12px">Mundo</h2>
+        <div class="row"><button class="btn" data-a="dia">☀ Día</button><button class="btn" data-a="noche">🌙 Noche</button><button class="btn" data-a="despejado">Despejar clima</button><button class="btn" data-a="lluvia">Lluvia</button></div>
+        <div class="row">Dificultad <select id="dif"><option>peaceful</option><option>easy</option><option selected>normal</option><option>hard</option></select><button class="btn" id="difBtn">Aplicar</button></div>
+        <h2 style="margin-top:12px">Whitelist</h2>
+        <div class="row"><button class="btn" data-a="wl_on">Activar</button><button class="btn peligro" data-a="wl_off" data-c="Desactivar la whitelist deja entrar a cualquiera que conozca la IP. ¿Seguro?">Desactivar</button><button class="btn" data-a="wl_reload">Recargar</button></div></div>
+      <div class="panel"><h2>Reglas del juego</h2><div id="reglas"></div>
+        <h2 style="margin-top:12px">Mantenimiento</h2>
+        <div class="row"><button class="btn" data-a="guardar">Guardar mundo</button><button class="btn" data-a="respaldo" data-c="Crea un zip del mundo (puede tardar y usar CPU). ¿Continuar?">Respaldo (zip)</button></div>
+        <div class="row"><button class="btn peligro" data-a="reiniciar" data-c="Se expulsa a todos y el servidor se reinicia. ¿Seguro?">Reiniciar servidor</button><button class="btn peligro" data-a="apagar" data-c="Se apaga el servidor (con auto-reinicio desactivado por parada normal). ¿Seguro?">Apagar</button></div></div>
+    </div>
+  </section>
+
+  <!-- CONSOLA -->
+  <section class="tab" id="t-consola">
+    <div class="panel"><h2>Consola avanzada (cualquier comando de Minecraft, sin “/”)</h2>
+      <div class="row"><input id="cmd" class="w" placeholder="ej: tp NombreJugador 0 100 0   ·   give NombreJugador minecraft:diamond 64   ·   execute as @a run effect give @s minecraft:speed 30" maxlength="500" autocomplete="off"><button class="btn ok" id="cmdBtn">Ejecutar</button></div>
+      <div class="row"><small class="foot">Tip: ↑ ↓ repiten comandos. Ejemplos: <code>help</code> · <code>list</code> · <code>spark tps</code> · <code>chunky progress</code> · <code>op Nombre</code> · <code>summon minecraft:lightning_bolt ~ ~ ~</code></small></div>
+      <pre id="cmdOut">Salida de comandos…</pre></div>
+  </section>
+
+  <!-- REGISTRO -->
+  <section class="tab" id="t-registro">
+    <div class="panel"><h2>Registro del servidor (últimas líneas)</h2>
+      <div class="row"><button class="btn" data-f="">Todo</button><button class="btn" data-f="/ERROR]">Errores</button><button class="btn" data-f="/WARN]">Avisos</button><button class="btn" data-f="keep up">Lag</button><button class="btn" data-f="joined the game">Entradas</button></div>
+      <pre id="log">Cargando…</pre></div>
+  </section>
+
+  <!-- CONEXION -->
+  <section class="tab" id="t-conexion">
+    <div class="panel"><h2>Cómo se conectan tus amigos</h2><div id="cx">Cargando…</div></div>
+    <div class="two">
+      <div class="panel"><h2>Playit (túnel, sin tocar el router)</h2>
+        <div class="row"><button class="btn ok" data-a="playit_iniciar">Iniciar agente</button><button class="btn peligro" data-a="playit_detener" data-c="Cierra el agente de playit: los amigos conectados por el túnel se caen. ¿Seguro?">Detener</button></div></div>
+      <div class="panel"><h2>UPnP (puertos directos del router)</h2>
+        <div class="row"><button class="btn" data-a="upnp_info">Revisar router</button><button class="btn ok" data-a="upnp_abrir" data-c="Abre TCP 25565 y UDP 24454 en tu router hacia esta PC. ¿Continuar?">Abrir puertos</button><button class="btn" data-a="upnp_cerrar">Cerrar puertos</button></div></div>
+    </div>
+    <div class="panel"><h2>Resultado</h2><pre id="cxOut">—</pre></div>
+    <p class="foot">El modo (playit / upnp / ambos) se cambia en <code>config.env</code> → <code>CONEXION</code> y se aplica al iniciar el servidor.</p>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+const TOKEN = '__TOKEN__';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, u = '') => (v === null || v === undefined) ? '—' : v + u;
+const TABS = [['resumen', 'Resumen'], ['jugadores', 'Jugadores'], ['servidor', 'Servidor'], ['consola', 'Consola'], ['registro', 'Registro'], ['conexion', 'Conexión']];
+let tab = 'resumen', logFiltro = '', cache = {};
+
+$('nav').innerHTML = TABS.map(([id, n]) => `<button role="tab" data-t="${id}" aria-selected="${id === tab}">${n}</button>`).join('');
+$('nav').onclick = e => { const t = e.target.dataset.t; if (t) mostrar(t); };
+function mostrar(t) {
+  tab = t;
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
+  refrescar();
+}
+
+let toastT;
+function toast(msg, err) {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.style.display = 'block';
+  clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 6000);
+}
+async function post(url, body) {
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': TOKEN }, body: JSON.stringify(body) });
+    return await r.json();
+  } catch (e) { return { ok: false, salida: 'Sin conexión con el panel' }; }
+}
+async function act(accion, jugador, valor, extra, confirmar) {
+  if (confirmar && !confirm(confirmar)) return;
+  const r = await post('/api/accion', { accion, jugador, valor, extra });
+  toast(r.salida || (r.ok ? 'Hecho' : 'Error'), !r.ok);
+  if (tab === 'conexion') $('cxOut').textContent = r.salida || '';
+  setTimeout(refrescar, 800);
+  return r;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]');
+  if (b) act(b.dataset.a, b.dataset.j, b.dataset.v, b.dataset.x, b.dataset.c);
+  const f = e.target.closest('button[data-f]');
+  if (f) { logFiltro = f.dataset.f; cargarLog(); }
+});
+
+// ---------- Resumen ----------
+function kpi(l, v, c) { return `<div class="kpi ${c || ''}"><small>${l}</small><b>${v}</b></div>`; }
+function draw(cv, series, max) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement);
+  g.font = '11px system-ui'; g.fillStyle = cs.getPropertyValue('--mute'); g.strokeStyle = cs.getPropertyValue('--line'); g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const y = 8 + (h - 24) * i / 4; g.beginPath(); g.moveTo(34, y); g.lineTo(w, y); g.stroke(); g.fillText(Math.round(max * (1 - i / 4)), 2, y + 4); }
+  series.forEach(s => {
+    g.strokeStyle = cs.getPropertyValue(s.color); g.lineWidth = 2; g.beginPath(); let on = false;
+    s.data.forEach((v, i) => {
+      if (v == null) { on = false; return; }
+      const x = 34 + (w - 38) * i / Math.max(1, s.data.length - 1), y = 8 + (h - 24) * (1 - Math.min(v, max) / max);
+      on ? g.lineTo(x, y) : g.moveTo(x, y); on = true;
+    }); g.stroke();
+  });
+}
+const niceMax = v => { v = Math.max(v, 10); const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p) * p; };
+const cl = (v, w, b) => v == null ? '' : v > b ? 'bad' : v > w ? 'warn' : 'ok';
+
+async function resumen() {
+  let d; try { d = await (await fetch('/api', { cache: 'no-store' })).json(); }
+  catch (e) { $('verdict').className = 'verdict bad'; $('verdict').innerHTML = 'Panel sin conexión<span>¿Sigue corriendo scripts/monitor.py?</span>'; return; }
+  const a = d.actual || {}, s = a.sys || {}, h = d.historial || [];
+  const mot = []; let nivel = 'ok', tit = 'Todo fluye bien';
+  if (a.up === 0) { nivel = 'bad'; tit = 'Servidor caído o iniciando'; mot.push(a.error || ''); }
+  else {
+    if (a.consola_ms > 500 || a.lag_10min >= 3) { nivel = 'bad'; tit = 'Servidor sobrecargado'; }
+    else if (a.consola_ms > 150 || a.lag_10min >= 1 || (s.free !== undefined && s.free < 1)) { nivel = 'warn'; tit = 'Con retrasos'; }
+    if (a.consola_ms > 150) mot.push(`consola tarda ${a.consola_ms} ms`);
+    if (a.lag_10min) mot.push(`${a.lag_10min} retraso(s) en 10 min (máx ${a.lag_max_10min} ms)`);
+    if (s.free !== undefined && s.free < 1) mot.push(`solo ${s.free} GB de RAM libre`);
+    if (s.load > 90) mot.push(`CPU de la PC al ${Math.round(s.load)}%`);
+  }
+  $('verdict').className = 'verdict ' + nivel;
+  $('verdict').innerHTML = tit + '<span>' + esc(mot.filter(Boolean).join(' · ') || 'sin alertas en los últimos minutos') + '</span>';
+  $('kpis').innerHTML = kpi('Jugadores', a.up ? `${a.jugadores}/${a.max}` : '—') + kpi('Ping local', fmt(a.ping_ms, ' ms'), cl(a.ping_ms, 60, 150)) +
+    kpi('Consola (lag real)', fmt(a.consola_ms, ' ms'), cl(a.consola_ms, 150, 500)) + (d.externo ? kpi('Ruta externa', fmt(a.externo_ms, ' ms'), cl(a.externo_ms, 80, 200)) : '') +
+    kpi('CPU servidor', fmt(s.cpu_pct, ' %'), cl(s.cpu_pct, 70, 90)) + kpi('RAM servidor', fmt(s.ws, ' MB')) +
+    kpi('RAM libre PC', fmt(s.free, ' GB'), s.free === undefined ? '' : s.free < 0.5 ? 'bad' : s.free < 1.5 ? 'warn' : 'ok') +
+    kpi('Retrasos (10 min)', fmt(a.lag_10min), a.lag_10min >= 3 ? 'bad' : a.lag_10min ? 'warn' : 'ok') + kpi('Errores', fmt(a.errores), a.errores ? 'warn' : 'ok') + kpi('Avisos', fmt(a.avisos));
+  if (tab === 'resumen') {
+    const ping = h.map(x => x.ping_ms), con = h.map(x => x.consola_ms), ext = h.map(x => x.externo_ms);
+    const sets = [{ data: ping, color: '--c1' }, { data: con, color: '--c2' }];
+    if (d.externo) { sets.push({ data: ext, color: '--c3' }); $('legExt').hidden = false; }
+    draw($('c1'), sets, niceMax(Math.max(...[...ping, ...con, ...ext].filter(v => v != null), 10)));
+    draw($('c2'), [{ data: h.map(x => x.sys && x.sys.cpu_pct), color: '--c1' }, { data: h.map(x => x.sys && x.sys.free != null ? x.sys.free * 10 : null), color: '--c2' }], 100);
+    $('ev').innerHTML = (d.eventos || []).slice().reverse().map(e => `<li><time>${esc(e.t)}</time><span class="tag ${esc(e.n)}">${esc(e.n)}</span><span>${esc(e.m)}</span></li>`).join('') || '<li>Sin eventos todavía.</li>';
+    $('foot').textContent = `Actualizado ${new Date(a.ts * 1000).toLocaleTimeString()} · medición cada ${d.intervalo} s · historial en monitor/ · acciones auditadas en monitor/admin.log`;
+  }
+}
+
+// ---------- Jugadores ----------
+const MODOS = ['survival', 'creative', 'adventure', 'spectator'];
+function botonesJugador(n) {
+  const b = (a, t, extra = '') => `<button class="btn ${extra}" data-a="${a}" data-j="${esc(n)}">${t}</button>`;
+  return `<div class="jug"><h3>${esc(n)}${cache.ops && cache.ops.includes(n) ? '<span class="tagr">OP</span>' : ''}</h3>
+    <div class="row">${MODOS.map(m => `<button class="btn" data-a="gamemode" data-j="${esc(n)}" data-v="${m}">${m}</button>`).join('')}</div>
+    <div class="row">${b('heal', 'Curar')}${b('feed', 'Alimentar')}
+      <input id="tp_${esc(n)}" placeholder="TP hacia jugador" size="14" maxlength="32"><button class="btn" onclick="act('tp','${esc(n)}',$('tp_${esc(n)}').value)">TP</button></div>
+    <div class="row"><input id="gi_${esc(n)}" placeholder="minecraft:diamond" size="20" maxlength="80"><input id="gc_${esc(n)}" type="number" min="1" max="6400" value="1" style="width:76px"><button class="btn" onclick="act('give','${esc(n)}',$('gi_${esc(n)}').value,$('gc_${esc(n)}').value)">Dar</button></div>
+    <div class="row"><input id="tl_${esc(n)}" placeholder="Mensaje privado" class="w" maxlength="200"><button class="btn" onclick="act('tell','${esc(n)}',$('tl_${esc(n)}').value)">Enviar</button></div>
+    <div class="row"><input id="rs_${esc(n)}" placeholder="Motivo (kick/ban)" class="w" maxlength="80">
+      <button class="btn peligro" onclick="act('kick','${esc(n)}','',$('rs_${esc(n)}').value,'¿Expulsar a ${esc(n)}?')">Expulsar</button>
+      <button class="btn peligro" onclick="act('ban','${esc(n)}','',$('rs_${esc(n)}').value,'¿Banear a ${esc(n)}?')">Banear</button></div>
+    <div class="row">${b('op', 'Dar OP')}<button class="btn peligro" onclick="act('deop','${esc(n)}','','','¿Quitar OP a ${esc(n)}?')">Quitar OP</button>
+      <button class="btn peligro" onclick="act('clear','${esc(n)}','','','¿Vaciar el inventario de ${esc(n)}?')">Vaciar inventario</button>
+      <button class="btn peligro" onclick="act('kill','${esc(n)}','','','¿Matar a ${esc(n)}?')">Matar</button></div></div>`;
+}
+const chip = (n, a, t, c) => `<div class="row"><span style="min-width:150px">${esc(n)}</span><button class="btn ${c || ''}" data-a="${a}" data-j="${esc(n)}">${t}</button></div>`;
+async function jugadores() {
+  const d = await (await fetch('/api/jugadores', { cache: 'no-store' })).json(); cache = d;
+  $('online').innerHTML = d.online.length ? d.online.map(botonesJugador).join('') : 'Nadie conectado.';
+  $('wl').innerHTML = d.whitelist.map(n => chip(n, 'wl_rem', 'Quitar', 'peligro')).join('') || 'Whitelist vacía.';
+  $('ops').innerHTML = d.ops.map(n => chip(n, 'deop', 'Quitar OP')).join('') || 'Sin admins.';
+  $('bans').innerHTML = d.baneados.map(n => chip(n, 'pardon', 'Perdonar')).join('') || 'Nadie baneado.';
+}
+$('wlAdd').onclick = () => { const n = $('wlNombre').value.trim(); if (n) { act('wl_add', n); $('wlNombre').value = ''; } };
+
+// ---------- Servidor ----------
+const REGLAS = [['keepInventory', 'Conservar inventario al morir'], ['mobGriefing', 'Mobs destruyen bloques'], ['doDaylightCycle', 'Ciclo día/noche'], ['doWeatherCycle', 'Cambio de clima'],
+  ['doMobSpawning', 'Aparición de mobs'], ['doFireTick', 'Propagación del fuego'], ['doInsomnia', 'Phantoms'], ['fallDamage', 'Daño por caída'], ['doImmediateRespawn', 'Reaparición inmediata'], ['showDeathMessages', 'Mensajes de muerte']];
+$('reglas').innerHTML = REGLAS.map(([r, t]) => `<div class="row"><span style="min-width:230px">${t}</span><button class="btn ok" data-a="gamerule" data-v="${r}" data-x="true">Sí</button><button class="btn peligro" data-a="gamerule" data-v="${r}" data-x="false">No</button></div>`).join('');
+$('sayBtn').onclick = () => { const t = $('say').value.trim(); if (t) { act('say', '', t); $('say').value = ''; } };
+$('difBtn').onclick = () => act('dificultad', '', $('dif').value);
+
+// ---------- Consola ----------
+const hist = []; let hi = 0;
+async function ejecutar() {
+  const c = $('cmd').value.trim(); if (!c) return;
+  hist.push(c); hi = hist.length; $('cmd').value = '';
+  $('cmdOut').textContent = '> ' + c + '\n…';
+  const r = await post('/api/cmd', { cmd: c });
+  $('cmdOut').textContent = '> ' + c + '\n' + (r.salida || '') + (r.ms ? `\n(${r.ms} ms)` : '');
+}
+$('cmdBtn').onclick = ejecutar;
+$('cmd').onkeydown = e => {
+  if (e.key === 'Enter') ejecutar();
+  else if (e.key === 'ArrowUp' && hi > 0) { $('cmd').value = hist[--hi]; e.preventDefault(); }
+  else if (e.key === 'ArrowDown') { hi = Math.min(hist.length, hi + 1); $('cmd').value = hist[hi] || ''; }
+};
+
+// ---------- Registro / Conexión ----------
+async function cargarLog() { const d = await (await fetch('/api/log?n=200&f=' + encodeURIComponent(logFiltro))).json(); const p = $('log'); p.textContent = d.lineas.join('\n') || 'Sin líneas.'; p.scrollTop = p.scrollHeight; }
+const dir = (t, v) => v ? `<div class="addr"><b style="min-width:150px">${t}</b><code>${esc(v)}</code><button class="btn" onclick="navigator.clipboard.writeText('${esc(v)}').then(()=>toast('Copiado'))">Copiar</button></div>` : '';
+async function conexion() {
+  const d = await (await fetch('/api/conexion', { cache: 'no-store' })).json();
+  $('cx').innerHTML = `<div class="row">Modo actual: <b>${esc(d.modo)}</b> · Playit: <b>${d.playit_activo ? 'activo' : 'apagado'}</b></div>` +
+    dir('Minecraft (playit)', d.playit_java) + dir('Voz (playit, UDP)', d.playit_voz) + dir('En tu casa (LAN)', d.ip_local ? d.ip_local + ':' + d.puerto : '') +
+    `<div class="row"><button class="btn" data-a="direcciones">Ver todas las direcciones para compartir</button></div>`;
+}
+function refrescar() {
+  if (document.visibilityState !== 'visible') return;
+  resumen();
+  if (tab === 'jugadores') jugadores(); else if (tab === 'registro') cargarLog(); else if (tab === 'conexion') conexion();
+}
+mostrar('resumen'); setInterval(refrescar, 10000); addEventListener('resize', () => tab === 'resumen' && resumen());
+document.addEventListener('visibilitychange', refrescar);
+</script>
+</body>
+</html>
