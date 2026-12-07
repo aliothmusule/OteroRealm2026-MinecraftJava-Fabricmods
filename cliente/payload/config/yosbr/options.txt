@@ -46,7 +46,7 @@ renderClouds:"true"
 resourcePacks:["vanilla","fabric","seasons:seasonal_lush_caves","file/Stay_True_1.20.zip","file/MandalasGUI+Modded_Dakmode_v4.6.zip","file/Mandalas_Legacy_Gui_Background.zip","file/Icons.zip","file/NoBushyLeaves.zip","autoslabs:distinct_slabs","Moonlight Mods Dynamic Assets","lambdabettergrass:default"]
 incompatibleResourcePacks:[]
 lastServer:
-lang:en_us
+lang:es_mx
 soundDevice:""
 chatVisibility:0
 chatOpacity:1.0

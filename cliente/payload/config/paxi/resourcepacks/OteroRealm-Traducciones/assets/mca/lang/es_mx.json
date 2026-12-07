@@ -1,0 +1,16 @@
+{
+  "gene.eyebrightness": "Brillo del iris",
+  "gui.chat_ai_context.close": "Cerrar",
+  "gui.chat_ai_context.help.tooltip": "Este texto se añade a las instrucciones de sistema de ChatAI. Úsalo para la historia de un aldeano, datos del jugador, el ambiente de la aldea o instrucciones para todo el mundo.",
+  "gui.chat_ai_context.nickname": "Apodo: ",
+  "gui.chat_ai_context.nickname_placeholder": "Ponle un apodo a este aldeano...",
+  "gui.chat_ai_context.placeholder": "Describe este contexto para la conversación del aldeano...",
+  "gui.chat_ai_context.player": "Jugador",
+  "gui.chat_ai_context.prompt": "Contexto",
+  "gui.chat_ai_context.save": "Guardar",
+  "gui.chat_ai_context.title": "Contexto de ChatAI",
+  "gui.chat_ai_context.village": "Aldea",
+  "gui.chat_ai_context.villager": "Aldeano",
+  "gui.chat_ai_context.world": "Mundo",
+  "gui.chat_ai_context.world_name": "Mundo"
+}
