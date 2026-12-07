@@ -49,19 +49,66 @@ function Falta($f) {
     if (-not (Test-Path -LiteralPath $dst)) { return $true }
     return ((Get-FileHash -LiteralPath $dst -Algorithm SHA512).Hash.ToLower() -ne $f.Hash)
 }
-$curl = Join-Path $env:SystemRoot 'System32\curl.exe'
-for ($intento = 1; $intento -le 3; $intento++) {
-    $faltan = @($lista | Where-Object { Falta $_ })
-    if ($faltan.Count -eq 0) { break }
-    Write-Host "   intento $intento : faltan $($faltan.Count) archivos"
-    $cfgCurl = Join-Path $env:TEMP 'otero-curl.cfg'
-    $faltan | ForEach-Object {
-        $dst = (Join-Path $game $_.Dest) -replace '\\', '/'
-        "url = `"$($_.Url)`"`noutput = `"$dst`""
-    } | Set-Content $cfgCurl -Encoding ASCII
-    & $curl -L -s -S --fail --retry 3 --create-dirs --parallel --parallel-max 8 -K $cfgCurl
+
+# Barra de progreso en una sola linea (se redibuja con retorno de carro)
+function Barra($hechos, $total, $texto) {
+    $n = [int][math]::Floor(25 * $hechos / $total)
+    $linea = "   [{0}{1}] {2,3}%  {3}" -f ('#' * $n), ('.' * (25 - $n)), [int][math]::Floor(100 * $hechos / $total), $texto
+    Write-Host ("`r" + $linea.PadRight(78)) -NoNewline
 }
-$mal = @($lista | Where-Object { Falta $_ })
+# Devuelve los archivos que faltan o estan incompletos, mostrando el avance de la revision
+function Revisar {
+    $i = 0
+    foreach ($f in $lista) {
+        if (Falta $f) { $f }
+        $i++
+        if ($i % 5 -eq 0 -or $i -eq $lista.Count) { Barra $i $lista.Count "revisando $i de $($lista.Count)" }
+    }
+    Write-Host ''
+}
+# Descarga con curl en segundo plano y cuenta los archivos terminados mientras tanto
+function Descargar($faltan) {
+    $cfgCurl = Join-Path $env:TEMP 'otero-curl.cfg'
+    $errores = Join-Path $env:TEMP 'otero-curl.err'
+    # rutas relativas a la carpeta del juego: no fallan si el usuario de Windows tiene acentos
+    $faltan | ForEach-Object { "url = `"$($_.Url)`"`noutput = `"$($_.Dest)`"" } | Set-Content $cfgCurl -Encoding ASCII
+    $rutas = @($faltan | ForEach-Object { Join-Path $game $_.Dest })
+    $rutas | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Remove-Item -LiteralPath $_ -Force }
+    $listo = New-Object bool[] $rutas.Count
+    $hechos = 0; $bytes = 0; $antes = 0; $vuelta = 0
+    $reloj = [Diagnostics.Stopwatch]::StartNew()
+    $p = Start-Process $curl -NoNewWindow -PassThru -WorkingDirectory $game -RedirectStandardError $errores `
+        -ArgumentList "-L -s -S --fail --retry 3 --create-dirs --parallel --parallel-max 8 -K `"$cfgCurl`""
+    do {
+        $fin = $p.HasExited
+        if (-not $fin) { Start-Sleep -Milliseconds 700 }
+        $parcial = 0
+        for ($k = 0; $k -lt $rutas.Count; $k++) {
+            if ($listo[$k] -or -not [IO.File]::Exists($rutas[$k])) { continue }
+            try {   # solo se puede abrir asi cuando curl ya cerro el archivo
+                $s = [IO.File]::Open($rutas[$k], 'Open', 'Read', 'Read')
+                $bytes += $s.Length; $s.Close(); $listo[$k] = $true; $hechos++
+            } catch { try { $parcial += ([IO.FileInfo]$rutas[$k]).Length } catch {} }
+        }
+        $mb = ($bytes + $parcial) / 1MB
+        $seg = $reloj.Elapsed.TotalSeconds
+        $vel = if ($seg -gt 0) { [math]::Max(0, $mb - $antes) / 0.7 } else { 0 }
+        $antes = $mb; $vuelta++
+        Barra $hechos $rutas.Count ("{0}/{1}  {2:N0} MB  {3:N1} MB/s  {4:mm\:ss} {5}" -f $hechos, $rutas.Count, $mb, $vel, $reloj.Elapsed, '|/-\'[$vuelta % 4])
+    } while (-not $fin)
+    Write-Host ''
+}
+
+$curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+Write-Host "   Revisando lo que ya esta descargado..."
+$faltan = @(Revisar)
+for ($intento = 1; $intento -le 3 -and $faltan.Count; $intento++) {
+    Write-Host "   intento $intento : descargando $($faltan.Count) archivos (no cierres la ventana)"
+    Descargar $faltan
+    Write-Host "   Verificando la descarga..."
+    $faltan = @(Revisar)
+}
+$mal = $faltan
 if ($mal.Count) { Aviso "No se pudieron bajar $($mal.Count) archivos: $($mal.Dest -join ', ')"; Aviso "Vuelve a ejecutar el instalador (es reanudable)." }
 else { Ok "$($lista.Count) archivos verificados" }
 
