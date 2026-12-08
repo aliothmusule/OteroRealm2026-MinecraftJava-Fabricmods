@@ -144,6 +144,31 @@ Siguen siendo archivos los que leen otros programas: `config.env`, `whitelist.js
 - Actualizar mods: regenerar con `herramientas/construir_mods.py` y `crear_paquetes.py`, y avisar a los jugadores para que ejecuten de nuevo el instalador.
 - Servidor tarda en abrir tras iniciar (3–4 min en equipos modestos): el panel muestra "Arrancando" hasta que está listo.
 
+
+### 6.1 Trasladar el servidor a otra computadora
+
+El repositorio contiene todo lo que se regenera (scripts, configuración de mods, manifiesto). Lo siguiente **no** está en GitHub y se copia a mano, con el servidor detenido:
+
+| Copiar | Ruta en `servidor/` |
+|---|---|
+| Mundo | `OteroRealm2026/` (o el valor de `NOMBRE_MUNDO`) |
+| Ajustes propios | `config.env` |
+| Jugadores y administradores | `whitelist.json`, `ops.json` |
+| Chat de voz | `config/voicechat/voicechat-server.properties` |
+| Respaldos (opcional) | `respaldos/` |
+
+Pasos:
+
+1. En el equipo actual: detener el servidor y ejecutar `RESPALDO.bat`.
+2. Copiar los archivos de la tabla a una memoria USB o a la nube.
+3. En el equipo nuevo: clonar el repositorio e instalar según la sección 2 (`probar-laptop`, `instalar.sh`).
+4. Pegar los archivos copiados en las mismas rutas dentro de `servidor/`.
+5. Revisar `config.env`: `RAM_MAX`, `RAM_MIN` y las distancias se toman de lo que recomiende `probar-laptop` en el equipo nuevo, no del anterior.
+6. Configurar la conexión (sección 4). La dirección pública cambia: compartir la nueva con los jugadores.
+7. Iniciar y comprobar que el mundo carga con las construcciones existentes.
+
+Los jugadores no reinstalan nada por el cambio de equipo; solo actualizan la dirección del servidor en Multijugador.
+
 ## 7. Problemas frecuentes
 
 | Síntoma | Acción |
