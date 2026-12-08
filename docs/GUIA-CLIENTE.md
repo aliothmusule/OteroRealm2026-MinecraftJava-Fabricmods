@@ -1,6 +1,6 @@
 # Guía del cliente — cómo entrar a Otero Realm Java Edition 2026
 
-Para jugadores. La versión ilustrada es `GUIA-PASO-A-PASO.pdf`. Para proteger terreno, cofres y puertas: `GUIA-PROTECCION.pdf`.
+Para jugadores. La versión ilustrada es `GUIA-PASO-A-PASO.pdf`. Para proteger terreno, cofres y puertas: `GUIA-PROTECCION.pdf`. En Mac: importar `OteroRealm2026.mrpack` en Modrinth App o Prism Launcher (el `.bat` es solo para Windows).
 
 ## Requisitos
 

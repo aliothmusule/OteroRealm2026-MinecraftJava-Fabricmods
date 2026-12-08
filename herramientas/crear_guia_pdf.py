@@ -20,7 +20,7 @@ INK, MUTE, LINE, SOFT = HexColor('#1b2230'), HexColor('#586274'), HexColor('#c9d
 LOGO = os.path.join(RAIZ, 'cliente', 'payload', 'config', 'fancymenu', 'assets', 'betterm.png')
 ICONO = os.path.join(RAIZ, 'iconos', 'oterorealm-512.png')
 
-CODIGO, VERSION, FECHA = 'OR-GU-001', '1.0', '5 de diciembre de 2026'
+CODIGO, VERSION, FECHA = 'OR-GU-001', '1.1', '7 de diciembre de 2026'
 MX, TOP, BOT = 58, 78, 62
 
 S = {
@@ -240,7 +240,7 @@ def portada(c, d):
     c.setFillColor(HexColor('#9fb0cc')); c.setFont('Helvetica', 13); c.drawCentredString(W / 2, H - 364, 'Instalación del cliente y conexión al servidor Otero Realm Java Edition 2026')
     c.setStrokeColor(HexColor('#2a3345')); c.line(120, H - 392, W - 120, H - 392)
     c.setFont('Helvetica', 10.5); c.setFillColor(white)
-    for i, (k, v) in enumerate([('Documento', CODIGO), ('Versión', VERSION), ('Fecha de emisión', FECHA), ('Sistema operativo', 'Windows 10 u 11 (64 bits)'), ('Minecraft', 'Java Edition 1.20.1 con Fabric'),
+    for i, (k, v) in enumerate([('Documento', CODIGO), ('Versión', VERSION), ('Fecha de emisión', FECHA), ('Sistema operativo', 'Windows 10 u 11 (64 bits); Mac en anexo B'), ('Minecraft', 'Java Edition 1.20.1 con Fabric'),
                                 ('Tiempo estimado', '20 a 40 minutos (primera instalación)')]):
         c.setFillColor(HexColor('#9fb0cc')); c.drawRightString(W / 2 - 8, H - 420 - i * 20, k + ':'); c.setFillColor(white); c.drawString(W / 2 + 4, H - 420 - i * 20, v)
     c.setFillColor(HexColor('#7d8aa3')); c.setFont('Helvetica', 8.5)
@@ -312,6 +312,7 @@ def build(ruta):
           pasos(['Abra la carpeta <b>OteroRealm2026-Amigos</b> con doble clic.', 'Localice el archivo <b>INSTALAR-CLIENTE</b> (icono de engranaje).', 'Haga <b>doble clic</b> sobre él.']),
           Spacer(1, 4), fg(fig_instalador, AN, 124, 'Contenido de la carpeta: el archivo INSTALAR-CLIENTE (1) es el único que debe ejecutarse.'),
           aviso('NOTA', 'Si no ve la extensión <b>.bat</b> al final del nombre, es normal: Windows la oculta por defecto. No modifique ningún otro archivo de la carpeta.'),
+          aviso('NOTA', '<b>En Mac</b> el archivo INSTALAR-CLIENTE no funciona. Instale el modpack <b>OteroRealm2026.mrpack</b> como indica el anexo B.'),
           P('3.5 Autorizar la ejecución (si Windows lo solicita)', 'h2'),
           P('Windows puede mostrar la ventana <b>Windows protegió su PC</b>, porque el instalador no cuenta con firma digital de una empresa. El archivo es seguro y fue preparado por el administrador del servidor. Si la ventana aparece:'),
           pasos(['Pulse <b>Más información</b>.', 'Pulse el botón <b>Ejecutar de todas formas</b>.']),
@@ -365,7 +366,9 @@ def build(ruta):
           Spacer(1, 3), P('C:\\Users\\USUARIO\\AppData\\Roaming\\.minecraft\\OteroRealm2026', 'code'),
           aviso('NOTA', 'La denominación de los botones puede variar según la versión del launcher.'),
           P('Anexo B. Instalación alternativa con Modrinth App o Prism Launcher', 'h2'),
-          P('Como alternativa, importe el archivo <b>OteroRealm2026.mrpack</b> proporcionado por el administrador mediante la función <b>Importar modpack</b>. El launcher descarga e instala los componentes de forma automática.'),
+          P('Como alternativa, importe el archivo <b>OteroRealm2026.mrpack</b> proporcionado por el administrador mediante la función <b>Importar modpack</b>. El launcher descarga e instala los componentes de forma automática. Es el método para <b>Mac</b>.'),
+          P('En Mac, la carpeta del juego está en la ruta siguiente (en Finder: <b>Ir &gt; Ir a la carpeta</b>):'),
+          P('~/Library/Application Support/minecraft', 'code'),
           P('Anexo C. Ubicación de los archivos y memoria asignada', 'h2'),
           P('Para abrir la carpeta del juego, pulse <b>Windows + R</b>, escriba la ruta siguiente y presione Intro:'),
           P('%appdata%\\.minecraft\\OteroRealm2026', 'code'),
@@ -381,7 +384,8 @@ def build(ruta):
               ['Lista de acceso (whitelist)', 'Relación de jugadores autorizados a entrar al servidor.'],
               ['REI', 'Buscador de recetas integrado en el inventario del juego.']], [AN * .28, AN * .72]) + [
           P('Anexo E. Control de versiones', 'h2')] + tabla(['Versión', 'Fecha', 'Descripción'], [
-              [VERSION, FECHA, 'Edición inicial. Estructura conforme a ISO/IEC/IEEE 82079-1.']], [AN * .15, AN * .30, AN * .55])
+              ['1.0', '5 de diciembre de 2026', 'Edición inicial. Estructura conforme a ISO/IEC/IEEE 82079-1.'],
+              [VERSION, FECHA, 'Nota para Mac (sección 3.4 y anexo B).']], [AN * .15, AN * .30, AN * .55])
 
     def grupo(i):
         """Devuelve (elementos, siguiente_indice): une pasos + figura para que no se separen."""
