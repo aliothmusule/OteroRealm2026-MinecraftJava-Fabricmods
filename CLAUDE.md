@@ -15,6 +15,7 @@ Este archivo está pensado para que un asistente (Claude Code) instale y verifiq
 2. **Instalar.** En `servidor/`: `./instalar.sh`. Descarga Java 17, Fabric y los mods con verificación SHA-512, y copia los mods de `servidor/mods-incluidos/`. Resultado esperado: 0 errores y 282 mods.
 3. **Configurar.** Se crea `servidor/config.env` desde `config.env.example`. No fijar `RAM_MAX`, `RAM_MIN`, `VIEW_DISTANCE` ni `SIMULATION_DISTANCE` por criterio propio: usar tal cual lo que genere `probar-laptop` en el paso 1 y registrarlo. `JUGADORES`, `ADMINS` y `PLAYIT_*` los define el usuario.
 4. **Conexión.** Elegir UPnP o playit según [docs/GUIA-SERVIDOR.md](docs/GUIA-SERVIDOR.md).
+4.1. **Traslado desde otro equipo.** Si el servidor ya existía en otra computadora, pedir al usuario que copie el mundo, `config.env`, `whitelist.json`, `ops.json` y la configuración del chat de voz según [docs/GUIA-SERVIDOR.md §6.1](docs/GUIA-SERVIDOR.md). No pedir ni leer en voz alta su contenido. En `config.env`, conservar los datos del usuario y reemplazar solo los valores de rendimiento por los que genere `probar-laptop` en el equipo nuevo.
 5. **Iniciar.** `./iniciar.sh` (o `PANEL.bat` y desde el panel). La primera carga puede tardar varios minutos.
 6. **Verificar.** Dejar el servidor 15 minutos sin jugadores y revisar CPU (¿sostiene la frecuencia?) y RAM libre. Pregenerar el mundo con `PREGENERAR.bat` antes de jugar.
 
