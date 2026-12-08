@@ -85,3 +85,6 @@ servidor/usernamecache.json
 !servidor/mods-incluidos/*.jar
 !cliente/payload/mods/
 !cliente/payload/mods/*.jar
+
+# Texturas descargadas para generar las guias
+herramientas/.cache/

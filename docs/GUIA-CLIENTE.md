@@ -1,6 +1,6 @@
 # Guía del cliente — cómo entrar a Otero Realm Java Edition 2026
 
-Para jugadores. La versión ilustrada es `GUIA-PASO-A-PASO.pdf`.
+Para jugadores. La versión ilustrada es `GUIA-PASO-A-PASO.pdf`. Para proteger terreno, cofres y puertas: `GUIA-PROTECCION.pdf`.
 
 ## Requisitos
 
