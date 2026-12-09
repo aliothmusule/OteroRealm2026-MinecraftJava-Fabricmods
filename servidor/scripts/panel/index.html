@@ -37,6 +37,8 @@
   <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
   <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.6-1.8"/></symbol>
   <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
@@ -59,6 +61,7 @@
       <div class="title">
         <h1>Otero Realm</h1>
         <span class="chip" id="statusChip" data-tone="mute"><i class="dot"></i><span id="statusText">Conectando…</span></span>
+        <button class="chip modo" id="btnModo" data-on="" title="Candado del modo servidor: activado, la PC se apaga sola tras el cierre y se enciende sola; desactivado, uso personal"><svg class="i s"><use href="#i-unlock"/></svg><span>Modo servidor…</span></button>
       </div>
       <div class="addrs">
         <button class="chip btn-chip" id="addrJava" data-copy="" title="Copiar dirección de Minecraft"><svg class="i s"><use href="#i-copy"/></svg><span>—</span></button>
@@ -254,6 +257,19 @@
             <label class="switch"><input type="checkbox" id="rdActivo"><span class="track"></span><span class="lbl">Reinicio diario a las</span></label>
             <input type="time" id="rdHora" value="05:00" aria-label="Hora del reinicio diario">
             <label class="switch"><input type="checkbox" id="respAntes"><span class="track"></span><span class="lbl">Respaldo antes de cerrar</span></label>
+          </article>
+
+          <article class="card s12" id="eneCard">
+            <div class="card-head wrap"><div><h3>Encendido y apagado de la PC</h3>
+              <p class="muted small">Con el <b>modo servidor</b> activado, la PC se apaga sola después del cierre (servidor apagado, respaldo terminado y nadie usándola) y el BIOS la vuelve a encender. Desactívalo para usar la PC normalmente.</p></div>
+              <label class="switch"><input type="checkbox" id="eneActivo"><span class="track"></span><span class="lbl">Modo servidor</span></label></div>
+            <div class="ene-grid">
+              <label class="field">Apagar la PC desde las<input type="time" id="eneApagar" value="02:45"></label>
+              <label class="field">Encender la PC a las<input type="time" id="eneEncender" value="18:40"></label>
+              <div class="field">Días que se enciende sola<div class="chips" id="eneDias"></div></div>
+            </div>
+            <ul class="tips" id="eneEstado"></ul>
+            <div class="row"><button class="btn primary" id="eneGuardar"><svg class="i"><use href="#i-check"/></svg>Guardar energía</button><button class="btn soft danger" id="eneCancelar" hidden>Cancelar apagado en curso</button></div>
           </article>
 
           <article class="card s12 savebar"><span class="muted" id="schInfo">Los cambios se aplican al guardar.</span><button class="btn primary" id="schSave"><svg class="i"><use href="#i-check"/></svg>Guardar horario</button></article>

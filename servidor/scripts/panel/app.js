@@ -593,15 +593,58 @@ $('#acDia').addEventListener('change', e => { if (e.target.value) irDia(e.target
 $('#acRango').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.acRango = +b.dataset.d; $$('#acRango button').forEach(x => x.classList.toggle('on', x === b)); actividad(true); });
 $('#v-actividad').addEventListener('click', e => { const b = e.target.closest('[data-dia]'); if (!b) return; irDia(b.dataset.dia); $('#v-actividad').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
+/* ---------- Modo servidor: candado de energía (/api/energia) ---------- */
+const DIAS_CORTOS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+let eneDias = new Set([0, 1, 2, 3, 4, 5, 6]);
+function pintarModo(activo, apagando) {
+  const b = $('#btnModo'); if (activo == null) return;
+  b.dataset.on = activo ? '1' : '0';
+  $('use', b).setAttribute('href', activo ? '#i-lock' : '#i-unlock');
+  $('span', b).textContent = apagando ? 'PC apagándose…' : activo ? 'Modo servidor' : 'Uso personal';
+}
+async function cargarEnergia() {
+  const e = await api('/api/energia'); if (!e || e.apagar == null) return; S.ene = e;
+  pintarModo(e.activo, e.apagando_en);
+  $('#eneActivo').checked = !!e.activo; $('#eneApagar').value = e.apagar; $('#eneEncender').value = e.encender;
+  eneDias = new Set(e.dias || []);
+  $('#eneDias').innerHTML = DIAS_CORTOS.map((t, i) => `<button type="button" class="toggle-chip${eneDias.has(i) ? ' on' : ''}" data-d="${i}" title="${DIAS[i]}">${t}</button>`).join('');
+  const li = (ok, t) => `<li${ok ? ' class="good"' : ''}>${ico(ok ? 'check' : 'alert')}<span>${esc(t)}</span></li>`;
+  const filas = [];
+  if (!e.instalado) filas.push(li(false, 'Falta instalar: ejecuta MODO-SERVIDOR.bat instalar una sola vez (pide permisos de administrador). Sin eso el BIOS no se programa y el panel no arranca solo al encender.'));
+  if (e.bios) filas.push(li(!/^ERROR/.test(e.bios), 'BIOS: ' + e.bios));
+  if (e.activo && e.proximo_apagado) filas.push(li(true, 'Próximo apagado: ' + fmtFecha(e.proximo_apagado) + (e.espera ? ' · ' + e.espera : '')));
+  else if (e.activo && e.espera) filas.push(li(true, e.espera));
+  if (!e.activo) filas.push(li(true, 'Uso personal: la PC no se apaga ni se enciende sola y no se cierran tus apps al arrancar el servidor.'));
+  if (e.apagando_en) filas.push(li(false, 'La PC se apaga a las ' + new Date(e.apagando_en).toLocaleTimeString('es-MX')));
+  $('#eneEstado').innerHTML = filas.join('');
+  $('#eneCancelar').hidden = !e.apagando_en;
+}
+$('#eneDias').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const d = +b.dataset.d; eneDias.has(d) ? eneDias.delete(d) : eneDias.add(d); b.classList.toggle('on'); });
+async function guardarEnergia(extra) {
+  const body = Object.assign({ activo: $('#eneActivo').checked, apagar: $('#eneApagar').value, encender: $('#eneEncender').value, dias: [...eneDias].sort() }, extra || {});
+  const r = await api('/api/energia', body); toast(r.salida || 'Guardado', !r.ok); cargarEnergia(); return r;
+}
+$('#eneGuardar').onclick = () => guardarEnergia();
+$('#eneCancelar').onclick = async () => { const r = await api('/api/energia', { accion: 'cancelar' }); toast(r.salida, !r.ok); cargarEnergia(); };
+$('#btnModo').onclick = async () => {
+  if (!S.ene) await cargarEnergia(); if (!S.ene) return;
+  const activar = !S.ene.activo;
+  const txt = activar ? `La PC se apagará sola desde las ${S.ene.apagar} (cuando el servidor ya cerró y nadie la usa) y el BIOS la encenderá a las ${S.ene.encender}. Al arrancar el servidor se cierran las apps de fondo.`
+    : 'Uso personal: la PC no se apagará ni se encenderá sola y no se cerrarán tus apps.';
+  if (!await confirmar(txt, activar ? 'Activar modo servidor' : 'Desactivar')) return;
+  const r = await api('/api/energia', { activo: activar }); toast(r.salida || 'Hecho', !r.ok); cargarEnergia();
+};
+
 /* ---------- carga por vista y bucle ---------- */
 function cargarVista() {
   if (S.api) { renderInicio(S.api); }
-  if (S.view === 'jugadores') jugadores(); else if (S.view === 'actividad') actividad(); else if (S.view === 'servidor') cargarLog(); else if (S.view === 'respaldos') respaldos(); else if (S.view === 'conexion') conexion(); else if (S.view === 'programacion' && !S.hor) cargarHorario();
+  if (S.view === 'jugadores') jugadores(); else if (S.view === 'actividad') actividad(); else if (S.view === 'servidor') cargarLog(); else if (S.view === 'respaldos') respaldos(); else if (S.view === 'conexion') conexion(); else if (S.view === 'programacion') { if (!S.hor) cargarHorario(); cargarEnergia(); }
 }
 async function tick() {
   if (document.visibilityState !== 'visible') return;
   const d = await api('/api'); if (!d || !d.control) { $('#statusChip').dataset.tone = 'bad'; $('#statusText').textContent = 'Panel sin conexión'; return; }
   d.conexion = S.cx || (S.cx = await api('/api/conexion')); S.api = d;
+  if (d.energia) pintarModo(d.energia.activo, d.energia.apagando_en);
   renderTop(d); renderBanner(d); if (S.view === 'inicio') renderInicio(d); else if (S.view === 'respaldos') respaldos(); else if (S.view === 'jugadores') jugadores();
   else if (S.view === 'actividad' && Date.now() - S.acRefT > 15000) actividad();
 }
@@ -619,7 +662,7 @@ const ACC = [
   ['Ir a Conexión', 'ir', () => ir('conexion')],
   ['Poner de día', 'mundo', () => accion('dia')], ['Poner de noche', 'mundo', () => accion('noche')], ['Despejar clima', 'mundo', () => accion('despejado')],
   ['Guardar mundo', 'mundo', () => accion('guardar')], ['Respaldar ahora', 'respaldos', () => accion('respaldo')], ['Crear / actualizar equipo de amigos', 'jugadores', () => accion('equipo_crear')],
-  ['Cambiar tema claro/oscuro', 'panel', () => $('#btnTheme').click()],
+  ['Cambiar tema claro/oscuro', 'panel', () => $('#btnTheme').click()], ['Modo servidor / uso personal (candado de energía)', 'energía', () => $('#btnModo').click()],
 ];
 let palSel = 0, palItems = [];
 function palRender() {

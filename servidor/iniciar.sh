@@ -103,8 +103,8 @@ if [ "$ACEPTO_EULA" != "true" ]; then err "Pon ACEPTO_EULA=true en config.env (h
 echo "eula=true" > eula.txt
 [ -f fabric-server-launch.jar ] || { err "Falta fabric-server-launch.jar (corre instalar.sh)"; exit 1; }
 
-# modo dedicado (Windows): cierra las apps de fondo de CERRAR_APPS antes de arrancar
-if es_windows && [ "${MODO_DEDICADO:-false}" = true ]; then
+# modo dedicado (Windows): con el candado "modo servidor" activado, cierra las apps de fondo de CERRAR_APPS antes de arrancar
+if es_windows && [ "${MODO_DEDICADO:-false}" = true ] && modo_servidor_activo; then
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/modo-dedicado.ps1 -Apps 2>/dev/null
 fi
 escribir_propiedades
@@ -193,7 +193,7 @@ lanzar(){
   "$JAVA" "${JVM[@]}" -jar fabric-server-launch.jar nogui <&3 &
   local pid=$! c
   # modo dedicado (Windows): java con mas prioridad que las apps de fondo
-  if es_windows && [ "${MODO_DEDICADO:-false}" = true ] && [ -r "/proc/$pid/winpid" ]; then
+  if es_windows && [ "${MODO_DEDICADO:-false}" = true ] && modo_servidor_activo && [ -r "/proc/$pid/winpid" ]; then
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts/modo-dedicado.ps1 -Prioridad "$(cat "/proc/$pid/winpid")" 2>/dev/null &
   fi
   vigilar_apagado "$pid" &
