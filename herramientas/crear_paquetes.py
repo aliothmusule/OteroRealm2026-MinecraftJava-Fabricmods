@@ -49,7 +49,7 @@ with zipfile.ZipFile(os.path.join(DIST, 'OteroRealm2026-Servidor.zip'), 'w', zip
     s = os.path.join(RAIZ, 'servidor')
     zipdir(z, s, 'OteroRealm2026-Servidor', excluir={'mods', '_java', 'libraries', 'logs', 'world', 'OteroRealm2026',
            'server.jar', 'fabric-server-launch.jar', 'fabric-server-launcher.properties', 'versions', 'cache',
-           'crash-reports', '_playit', 'respaldos', 'usercache.json', 'eula.txt', 'server.properties', '.fabric',
+           'crash-reports', '_playit', '_rclone', 'mods-retirados', 'logs-pregen-etapa1.txt', 'respaldos', 'usercache.json', 'eula.txt', 'server.properties', '.fabric',
            'scripts/cerrado/target', 'monitor', '.rcon-pass', '.reiniciar', 'whitelist.json', 'ops.json', 'banned-players.json', 'banned-ips.json'}
            | ({'config/voicechat/voicechat-server.properties', 'config.env.example'} if PUBLICO else set()),
            reemplazos={'config.env': leer(os.path.join(s, 'config.env.example'))} if PUBLICO else None)
