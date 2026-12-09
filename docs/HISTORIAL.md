@@ -165,3 +165,12 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   al BIOS por WMI y fija las horas activas de Windows Update, verificando lo escrito (`monitor/modo-servidor-bios.txt`). `desinstalar` lo quita todo.
 * Probado en HP ProBook 645 G4 (BIOS Q82 01.24): *BIOS Power-On* por días y hora, sin contraseña de BIOS. Prueba: `python herramientas/probar_energia.py` (23 comprobaciones).
 
+## Otero Altavoz: un OP habla a todos por el chat de voz (2026-12-08)
+* **Mod propio** `mods-propios/otero-altavoz/` (código fuente en el repo; `.jar` en `servidor/mods-incluidos/` y `cliente/payload/mods/`).
+  Botón con megáfono en la ventana de Simple Voice Chat (tecla V), **solo para OP**, con la misma clase de botón del mod (gris apagado, dorado encendido),
+  y comando `/altavoz [on|off]`. Encendido: la voz del OP se oye igual para todos los conectados (sonido estático de la API oficial de Simple Voice Chat),
+  sin importar distancia ni dimensión, y sin eco para los que están cerca. Aviso en pantalla y en el chat. No modifica Simple Voice Chat ni abre puertos.
+* **Pruebas:** 8 JUnit (lógica de reenvío) y prueba de extremo a extremo con servidor de prueba y **dos clientes de Minecraft reales**: el micrófono del
+  Admin se reemplazó por un tono de 440 Hz y el Oyente lo recibió por el canal correcto en los 6 escenarios (apagado lejos/cerca, encendido a 5000 bloques,
+  en el Nether y a 3 bloques sin eco, apagado de nuevo); botón oculto y comando rechazado para no OP. `herramientas/prueba_e2e.py` + `generar_reporte.py`.
+

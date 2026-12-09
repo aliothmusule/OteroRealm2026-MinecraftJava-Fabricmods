@@ -261,6 +261,7 @@ Generada automáticamente de los jars (`python herramientas/listar_mods.py <carp
 | Searchables | 1.0.3 | solo cliente |
 | Simple Discord Rich Presence | 4.0.3-build.40+mc1.20.1 | solo cliente |
 | Simple Voice Chat ★ | 1.20.1-2.6.22 | servidor + cliente |
+| Otero Altavoz ★ (propio) | 1.0.0 | servidor + cliente (botón solo OP) |
 | Sound Physics Remastered | 1.20.1-1.5.1 | servidor + cliente |
 | Stylish Effects | 8.0.2 | solo cliente |
 | Subtle Effects | 1.13.2 | servidor + cliente |
@@ -416,7 +417,7 @@ Generada automáticamente de los jars (`python herramientas/listar_mods.py <carp
 
 ## Agregados por nosotros ★
 
-Alloy Forgery, AppleSkin, Chunky, Enderman Overhaul, Extra Golems Fabric, Fossils and Archeology: Revival, Heart Crystals, Immersive Aircraft, Immersive Paintings, K-Turrets, Lock & Block, MiniMOTD, Mythic Metals, Naturalist, Paladin's Furniture, Satako, Security, Simple Voice Chat, The Twilight Forest
+Alloy Forgery, AppleSkin, Chunky, Enderman Overhaul, Extra Golems Fabric, Fossils and Archeology: Revival, Heart Crystals, Immersive Aircraft, Immersive Paintings, K-Turrets, Lock & Block, MiniMOTD, Mythic Metals, Naturalist, Paladin's Furniture, Otero Altavoz (propio, `mods-propios/otero-altavoz`), Satako, Security, Simple Voice Chat, The Twilight Forest
 
 ## Solo en el servidor (los jugadores no los instalan)
 

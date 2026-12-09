@@ -1,0 +1,83 @@
+// Otero Altavoz: un OP habla a todos por Simple Voice Chat (servidor) + botón en la ventana de la V (cliente).
+// Compilar: ..\construir.bat  (o: gradle build con Java 17). El .jar queda en build/libs/.
+plugins {
+    id 'fabric-loom' version '1.6-SNAPSHOT'
+}
+
+version = '1.0.0'
+group = 'mx.oterorealm'
+base { archivesName = 'otero-altavoz-1.20.1' }
+
+repositories {
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }       // API de Simple Voice Chat
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.20.1'
+    mappings 'net.fabricmc:yarn:1.20.1+build.10:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.15.11'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
+    // Solo para compilar: en el juego los aporta el propio Simple Voice Chat (misma versión que el modpack)
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0'
+    modCompileOnly 'maven.modrinth:simple-voice-chat:fabric-1.20.1-2.6.22'
+
+    testImplementation 'de.maxhenkel.voicechat:voicechat-api:2.5.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testImplementation 'org.mockito:mockito-core:5.11.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed'; exceptionFormat 'full' }
+}
+
+// ---------- Prueba de extremo a extremo (dos clientes reales + servidor de prueba): herramientas/prueba_e2e.py ----------
+// El source set "pruebas" es un mod aparte (otero_altavoz_pruebas) que solo existe en estos clientes; no entra en el .jar.
+sourceSets {
+    pruebas {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+dependencies {
+    modLocalRuntime 'maven.modrinth:simple-voice-chat:fabric-1.20.1-2.6.22'
+}
+def dirPrueba = findProperty('dirPrueba') ?: file('build/prueba-e2e').absolutePath
+loom {
+    mods {
+        otero_altavoz { sourceSet sourceSets.main }
+        otero_altavoz_pruebas { sourceSet sourceSets.pruebas }
+    }
+    runs {
+        ['admin': 'Admin', 'oyente': 'Oyente'].each { rol, usuario ->
+            "prueba${usuario}" {
+                client()
+                name "Prueba ${usuario}"
+                runDir "run/${rol}"
+                source sourceSets.pruebas
+                programArgs '--username', usuario, '--quickPlayMultiplayer', '127.0.0.1:25590', '--width', '960', '--height', '540'
+                vmArgs "-Daltavoz.prueba.rol=${rol}", "-Daltavoz.prueba.dir=${dirPrueba}", '-Xmx1G', '-XX:+UseSerialGC'
+            }
+        }
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 17
+    it.options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
