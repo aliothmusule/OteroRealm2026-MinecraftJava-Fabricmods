@@ -25,6 +25,14 @@ cargar_config(){
   done < config.env
 }
 
+buscar_python(){ # deja en PY el comando de Python 3 (python, python3 o py)
+  local c
+  for c in python python3 py; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys" >/dev/null 2>&1; then PY="$c"; return 0; fi
+  done
+  return 1
+}
+
 es_windows(){ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) return 0;; *) return 1;; esac; }
 
 # Windows: desactiva QuickEdit en ESTA ventana de consola mientras corre el script (un clic dentro congelaria el servidor

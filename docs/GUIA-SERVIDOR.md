@@ -105,6 +105,7 @@ Si usa el plan gratuito, la dirección puede cambiar o el túnel caducar si se d
 1. `CONEXION=upnp` en `config.env`.
 2. `./conectar.sh info` indica si hay CGNAT: si la IP del router no coincide con su IP pública, **UPnP no servirá**; use playit.
 3. `./conectar.sh upnp` abre TCP 25565 y UDP 24454 en el router; `./conectar.sh cerrar` los cierra.
+   Con `UPNP_SEGUN_SERVIDOR=true` (por defecto) no hace falta: el panel los abre al encender el servidor y los cierra al apagarlo.
 4. Los amigos usan su IP pública `IP:25565` (puede cambiar al reiniciar el módem).
 5. Permita Java en el firewall de Windows la primera vez, **solo en redes privadas**, con la red de casa configurada como Privada. El tráfico que llega por el router entra por ese adaptador, así que no hace falta permitir redes públicas.
 
@@ -123,12 +124,26 @@ Reduce el lag al explorar. Tiene **candado**: solo funciona con `MODPACK_CERRADO
 
 1. `MODPACK_CERRADO=true` y ajuste `PREGEN_RADIO` (1500 por defecto).
 2. De noche y sin jugadores, `PREGENERAR.bat`. Se apaga solo al terminar.
+   Para mapas grandes, por partes: `PREGENERAR.bat 1500`, luego `PREGENERAR.bat 3000` y `PREGENERAR.bat 5000` (radio en bloques).
+   Cada etapa salta los chunks ya generados y queda registrada; se puede parar entre etapas.
 3. Si cambia algún mod después, el candado lo detecta: al iniciar avisa y al pre-generar se niega a continuar. En ambos casos indica qué mods se agregaron (`+`) o quitaron (`-`) respecto a la pre-generación. Opciones:
    - **Los mods que cambiaron no tocan el terreno** (skins, comandos, rendimiento, interfaz): `./pregenerar.sh --confirmar` (o `PREGENERAR.bat --confirmar`). Registra los mods actuales como vigentes sin regenerar nada.
    - **Alguno cambia biomas, estructuras o minerales:** respalde y borre la carpeta del mundo para pre-generar de cero.
    - `--forzar` pre-genera sobre lo existente bajo su responsabilidad (mezcla terreno viejo y nuevo).
 
    El registro queda en `servidor/monitor/`: `pregen.txt` (estado), `pregen-mods.txt` (lista de mods vigente) y `pregen-historial.txt` (cada pre-generación y confirmación con sus cambios).
+
+### 5.0 Registro de actividad sin abrir el panel
+
+El registro de jugadores y métricas lo hace el panel en segundo plano cada 15 s: no hace falta tener el navegador abierto.
+`PANEL.bat` abre una ventana ligera de Edge solo para consultarlo. En modo consola (`INICIAR-CONSOLA.bat`), con `DATOS_EN_CONSOLA=true`,
+un recolector sin interfaz guarda los mismos datos; al abrir el panel, el recolector le cede el lugar.
+
+### 5.1 Modo dedicado (Windows)
+
+Para una PC que funciona casi solo como servidor, `MODO-DEDICADO.bat` (una vez; pide permisos de administrador) activa el plan Alto rendimiento,
+evita la suspensión con el cargador (también al cerrar la tapa), pone en manual SysMain y Windows Search y excluye de Defender la carpeta del servidor y su Java.
+`MODO-DEDICADO.bat revertir` lo deshace. Con `MODO_DEDICADO=true`, en cada arranque se cierran las apps de `CERRAR_APPS` y Java sube a `PRIORIDAD_JAVA`.
 
 ## 6. Mantenimiento
 

@@ -5,7 +5,9 @@
 - Sirve un panel web en http://127.0.0.1:8765 con acciones de admin (kick, ban, gamemode, consola...).
 Seguridad: solo escucha en 127.0.0.1; valida Host/Origin (anti DNS-rebinding/CSRF); toda accion exige un token
 que solo recibe la pagina del panel; todo se audita en monitor/admin.log; los datos de entrada se validan.
-Uso: python scripts/monitor.py [--puerto 8765] [--externo host:puerto] [--intervalo 15]"""
+Uso: python scripts/monitor.py [--puerto 8765] [--externo host:puerto] [--intervalo 15] [--solo-datos]
+--solo-datos: recolector sin interfaz (lo lanza el modo consola): mide y guarda en otero.db, sin web, horario ni respaldos.
+  Sale solo si se abre el panel (que sigue midiendo) o si el servidor lleva 5 min apagado."""
 import argparse, atexit, hashlib, hmac, json, os, re, secrets, socket, struct, subprocess, sys, threading, time, zipfile
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,15 +15,18 @@ from urllib.parse import urlparse, parse_qs
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import actividad
 import control
 import datos
 import respaldos
 
 DB = None   # base SQLite del panel (monitor/otero.db); se abre en __main__ cuando el puerto ya es nuestro
+ACT = None  # registro de actividad de los jugadores (actividad.py), usa la misma base
 ap = argparse.ArgumentParser()
 ap.add_argument('--puerto', type=int, default=8765)
 ap.add_argument('--externo', default='')
 ap.add_argument('--intervalo', type=int, default=15)
+ap.add_argument('--solo-datos', action='store_true')
 args = ap.parse_args()
 
 
@@ -281,6 +286,11 @@ def leer_log():
                 continue
             if not LG['listo']:
                 continue
+            if ACT is not None and nivel == 'INFO':
+                try:
+                    ACT.linea(_ts(hora), msg)
+                except Exception as e:
+                    print('actividad (log):', e, file=sys.stderr, flush=True)
             ml = RE_LAG.search(msg)
             if ml:
                 LG['lag'] += 1; LG['lag_ms'].append((_ts(hora), int(ml.group(1))))
@@ -350,15 +360,66 @@ def muestra(n):
             RESP.muestra(s.get('jugadores', 0) if s.get('up') else 0, bool(s.get('up')))
         except Exception as e:
             print('respaldos:', e, file=sys.stderr, flush=True)
+    if ACT is not None and (not s.get('up') or 'nombres' in s):   # si 'list' falló por RCON, esta medición no cuenta
+        try:
+            ACT.muestra(s['ts'], s.get('nombres') if s.get('up') else None)
+        except Exception as e:
+            print('actividad:', e, file=sys.stderr, flush=True)
     DB.guardar(s)
 
 
+UPNP = dict(abierto=None, t=0.0, abajo=0)
+
+
+def upnp_segun_servidor(up):
+    """CONEXION=upnp/ambos con UPNP_SEGUN_SERVIDOR=true: puertos del router abiertos solo con el servidor encendido o arrancando.
+    Se cierran tras 2 mediciones seguidas apagado (un reinicio no los cierra) y se reabren cada hora por si el router los olvida."""
+    if args.solo_datos or CFG.get('CONEXION') not in ('upnp', 'ambos') or CFG.get('UPNP_SEGUN_SERVIDOR', 'true') != 'true':
+        return
+    quiere = bool(up) or java_vivo()
+    UPNP['abajo'] = 0 if quiere else UPNP['abajo'] + 1
+    if quiere and UPNP['abierto'] and time.time() - UPNP['t'] < 3600:
+        return
+    if not quiere and (UPNP['abierto'] is False or (UPNP['abierto'] and UPNP['abajo'] < 2)):
+        return
+    UPNP['abierto'], UPNP['t'] = quiere, time.time()
+
+    def correr():
+        try:
+            salida = correr_sh('upnp' if quiere else 'cerrar', timeout=60)
+            texto = ('UPnP abierto: servidor encendido' if quiere else 'UPnP cerrado: servidor apagado')
+            fallo = quiere and ('FALLO' in salida or 'UPNP_NO' in salida)   # al cerrar, FALLO = ya no estaba abierto
+            auditar('conexion', texto + (' (' + salida[-150:] + ')' if fallo else ''))
+            DB.evento('AVISO' if fallo else 'INFO', texto + (' con errores' if fallo else ''))
+        except Exception as e:
+            UPNP['abierto'] = None
+            print('upnp:', e, file=sys.stderr, flush=True)
+    threading.Thread(target=correr, daemon=True).start()
+
+
+def panel_activo():
+    try:
+        socket.create_connection(('127.0.0.1', args.puerto), 1).close()
+        return True
+    except OSError:
+        return False
+
+
 def bucle():
-    n = 0; ult_lag = 0
+    n = 0; ult_lag = 0; apagado = 0
     while True:
         t0 = time.time()
+        if args.solo_datos:   # el recolector sin interfaz cede al panel y se va cuando el servidor ya no esta
+            if panel_activo():
+                print('Panel abierto: el recolector sin interfaz termina (el panel sigue guardando los datos).', flush=True)
+                return
+            apagado = 0 if (actual.get('up') or java_vivo()) else apagado + 1
+            if apagado * args.intervalo >= 300:
+                print('Servidor apagado 5 min: el recolector termina.', flush=True)
+                return
         try:
             muestra(n)
+            upnp_segun_servidor(actual.get('up'))
             if LG['lag'] > ult_lag:
                 DB.evento('LAG', "%d aviso(s) 'Can't keep up'" % (LG['lag'] - ult_lag))
                 ult_lag = LG['lag']
@@ -693,6 +754,13 @@ class H(BaseHTTPRequestHandler):
             return self._json(DB.serie(datos.RANGOS.get(r, 86400)))
         if u.path == '/api/auditoria':
             return self._json(dict(auditoria=DB.lista('auditoria', entero(q.get('n', ['100'])[0], 1, 500, 100)), eventos=DB.lista('eventos', 50)))
+        if u.path == '/api/actividad':
+            dia = q.get('dia', [''])[0]
+            if not re.match(r'^\d{4}-\d{2}-\d{2}$', dia):
+                dia = time.strftime('%Y-%m-%d')
+            return self._json(ACT.dia(dia))
+        if u.path == '/api/actividad/historial':
+            return self._json(ACT.historial(entero(q.get('dias', ['30'])[0], 7, 180, 30)))
         if u.path == '/api/disponibilidad':
             return self._json(dict(buckets=disponibilidad()))
         if u.path == '/api/estado':
@@ -764,6 +832,34 @@ class Servidor(ThreadingHTTPServer):
     daemon_threads = True
 
 
+def solo_datos():
+    """Recolector sin interfaz: un candado en el puerto del panel + 1 evita dos recolectores a la vez."""
+    global DB, ACT
+    if panel_activo():
+        print('Ya hay un panel guardando los datos: el recolector no hace falta.', flush=True)
+        return
+    try:
+        candado = socket.socket(); candado.bind(('127.0.0.1', args.puerto + 1)); candado.listen(1)
+    except OSError:
+        print('Ya hay un recolector en marcha.', flush=True)
+        return
+    DB = datos.Datos(os.path.join(MON, 'otero.db'))
+    ACT = actividad.Actividad(DB, RAIZ, lambda: CFG.get('NOMBRE_MUNDO', 'OteroRealm2026'), rcon,
+                              afk_min=entero(CFG.get('AFK_MINUTOS', 5), 1, 120, 5), intervalo=args.intervalo)
+    print('Recolector sin interfaz: datos en %s (cada %d s)' % (MON, args.intervalo), flush=True)
+    try:
+        bucle()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        ACT.actualizar_resumen()
+        DB.cerrar(); candado.close()
+
+
+if __name__ == '__main__' and args.solo_datos:
+    solo_datos()
+    sys.exit(0)
+
 if __name__ == '__main__':
     try:
         web = Servidor(('127.0.0.1', args.puerto), H)   # primero el puerto: si ya hay un panel, este proceso sale sin tocar nada
@@ -774,6 +870,8 @@ if __name__ == '__main__':
     migrado = DB.migrar_archivos(MON)
     if any(migrado.values()):
         print('Datos anteriores pasados a otero.db:', {k: v for k, v in migrado.items() if v}, flush=True)
+    ACT = actividad.Actividad(DB, RAIZ, lambda: CFG.get('NOMBRE_MUNDO', 'OteroRealm2026'), rcon,
+                              afk_min=entero(CFG.get('AFK_MINUTOS', 5), 1, 120, 5), intervalo=args.intervalo)
     iniciar_supervisor()
     threading.Thread(target=bucle, daemon=True).start()
     print('Panel Otero Realm en http://127.0.0.1:%d (datos en %s)' % (args.puerto, MON), flush=True)
