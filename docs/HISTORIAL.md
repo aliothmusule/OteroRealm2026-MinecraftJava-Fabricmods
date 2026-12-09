@@ -195,3 +195,9 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   y "[Respaldo] Copia del mundo lista." al terminar. Si falla no se avisa a los jugadores (queda en el panel). Se desactivan en Respaldos
   (*Avisar en el chat del juego*). Prueba: `python herramientas/probar_avisos_respaldo.py` (8 comprobaciones).
 
+## Calentamiento antes de abrir (2026-12-09)
+* Con horario activo, los puertos UPnP se abren `CALENTAR_MIN` (30) minutos después de que empieza el periodo abierto: el servidor arranca a las
+  18:30, carga y se estabiliza sin jugadores, y desde las 19:00 se puede entrar desde fuera (en la LAN, antes). Encendido a mano fuera de horario: abre enseguida.
+* Horario por defecto del servidor: 18:30-02:00. El modo servidor despierta la PC a las 18:20.
+* `control.minutos_abierto()` (periodos que cruzan la medianoche cuentan como uno) y pruebas en `probar_horario.py`.
+

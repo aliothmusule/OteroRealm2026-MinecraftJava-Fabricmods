@@ -77,5 +77,13 @@ check('duracion 2 h', C.texto_duracion(7200) == '2 horas')
 check('regreso hoy', C.texto_regreso(T(2026, 12, 9, 16), T(2026, 12, 9, 10)) == 'hoy a las 16:00')
 check('regreso manana', C.texto_regreso(T(2026, 12, 10, 16), T(2026, 12, 9, 10)) == 'manana a las 16:00')
 
+# minutos_abierto: el servidor calienta 30 min antes de abrir los puertos (18:30 arranca, 19:00 se puede entrar)
+hn = H(activo=True, semanal={str(i): [['00:00', '02:00'], ['18:30', '24:00']] for i in range(7)})
+check('minutos_abierto: 18:30 recien abierto', C.minutos_abierto(T(2026, 12, 9, 18, 30), hn) == 0)
+check('minutos_abierto: 18:59 -> 29', C.minutos_abierto(T(2026, 12, 9, 18, 59), hn) == 29)
+check('minutos_abierto: 19:00 -> 30', C.minutos_abierto(T(2026, 12, 9, 19, 0), hn) == 30)
+check('minutos_abierto: 01:00 cruza medianoche (desde 18:30 del dia anterior)', C.minutos_abierto(T(2026, 12, 10, 1, 0), hn) == 390)
+check('minutos_abierto: cerrado a las 10:00 -> None', C.minutos_abierto(T(2026, 12, 9, 10, 0), hn) is None)
+
 print('\nRESULTADO:', 'todo bien' if not fallos else '%d fallo(s)' % fallos)
 sys.exit(1 if fallos else 0)

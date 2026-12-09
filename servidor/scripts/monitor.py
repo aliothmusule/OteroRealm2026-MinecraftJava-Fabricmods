@@ -8,7 +8,7 @@ que solo recibe la pagina del panel; todo se audita en monitor/admin.log; los da
 Uso: python scripts/monitor.py [--puerto 8765] [--externo host:puerto] [--intervalo 15] [--solo-datos]
 --solo-datos: recolector sin interfaz (lo lanza el modo consola): mide y guarda en otero.db, sin web, horario ni respaldos.
   Sale solo si se abre el panel (que sigue midiendo) o si el servidor lleva 5 min apagado."""
-import argparse, atexit, hashlib, hmac, json, os, re, secrets, socket, struct, subprocess, sys, threading, time, zipfile
+import argparse, atexit, datetime as dt, hashlib, hmac, json, os, re, secrets, socket, struct, subprocess, sys, threading, time, zipfile
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -373,12 +373,25 @@ def muestra(n):
 UPNP = dict(abierto=None, t=0.0, abajo=0)
 
 
+def abierto_a_jugadores():
+    """Con horario activo, el servidor arranca al empezar el periodo abierto pero los puertos se abren CALENTAR_MIN después
+    (p. ej. arranca 18:30, entran desde las 19:00). Encendido a mano fuera de horario: se abre enseguida."""
+    try:
+        minutos = int(CFG.get('CALENTAR_MIN', '0') or 0)
+    except ValueError:
+        minutos = 0
+    if minutos <= 0 or SUP is None or not SUP.h.get('activo') or SUP._excepcion():
+        return True
+    m = control.minutos_abierto(dt.datetime.now(), SUP.h)
+    return m is None or m >= minutos
+
+
 def upnp_segun_servidor(up):
     """CONEXION=upnp/ambos con UPNP_SEGUN_SERVIDOR=true: puertos del router abiertos solo con el servidor encendido o arrancando.
     Se cierran tras 2 mediciones seguidas apagado (un reinicio no los cierra) y se reabren cada hora por si el router los olvida."""
     if args.solo_datos or CFG.get('CONEXION') not in ('upnp', 'ambos') or CFG.get('UPNP_SEGUN_SERVIDOR', 'true') != 'true':
         return
-    quiere = bool(up) or java_vivo()
+    quiere = (bool(up) or java_vivo()) and abierto_a_jugadores()
     UPNP['abajo'] = 0 if quiere else UPNP['abajo'] + 1
     if quiere and UPNP['abierto'] and time.time() - UPNP['t'] < 3600:
         return

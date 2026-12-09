@@ -20,7 +20,7 @@ function Info($t) { Write-Host "  ->  $t" -ForegroundColor Cyan }
 function Aviso($t) { Write-Host "  [!] $t" -ForegroundColor Yellow }
 
 function Leer-Estado {
-    $d = [ordered]@{ activo = $false; accion = 'suspender'; apagar = '02:45'; encender = '18:40'; dias = @(0, 1, 2, 3, 4, 5, 6) }
+    $d = [ordered]@{ activo = $false; accion = 'suspender'; apagar = '02:45'; encender = '18:20'; dias = @(0, 1, 2, 3, 4, 5, 6) }
     if (Test-Path $Json) {
         try { $j = Get-Content $Json -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($k in 'activo', 'accion', 'apagar', 'encender', 'dias') { if ($null -ne $j.$k) { $d[$k] = $j.$k } } } catch {}
     }
