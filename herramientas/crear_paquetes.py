@@ -93,5 +93,7 @@ with zipfile.ZipFile(os.path.join(DIST, 'OteroRealm2026.mrpack'), 'w', zipfile.Z
             p = os.path.join(r, fn); rel = 'overrides/' + os.path.relpath(p, pay).replace(os.sep, '/')
             propios.add(rel); zo.write(p, rel)
     for n in zi.namelist():
+        # los .jar sueltos del pack original que no estan en nuestro payload ya no son parte del modpack (p. ej. missingmodschecker)
+        if n.startswith('overrides/mods/') and n not in propios: continue
         if n.startswith('overrides/') and not n.endswith('/') and n not in propios and os.path.basename(n) not in NUNCA and not _config_retirada(n): zo.writestr(n, zi.read(n))
 for f in os.listdir(DIST): print(f, os.path.getsize(os.path.join(DIST, f)) // 1024, 'KB')
