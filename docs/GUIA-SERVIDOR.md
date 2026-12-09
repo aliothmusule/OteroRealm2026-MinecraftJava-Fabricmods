@@ -166,6 +166,18 @@ Mientras el servidor está encendido, el panel impide que Windows se duerma por 
 Luego, en el panel, sección Respaldos, activar *Subir a Drive*. Los archivos quedan en `OteroRealm2026/respaldos` de Mi unidad.
 `rclone.conf` contiene el permiso de acceso: no se comparte ni se sube a GitHub.
 
+**Llave propia de Google para rclone (pendiente, gratis).** La llave compartida de rclone para Google Drive se retira en 2026; el panel lo recuerda en
+*Recomendaciones* hasta que se configure una propia:
+
+1. En console.cloud.google.com, crear un proyecto (por ejemplo *Otero Realm respaldos*). No pide tarjeta.
+2. *APIs y servicios → Biblioteca*: habilitar **Google Drive API**.
+3. *Pantalla de consentimiento de OAuth*: tipo **Externo**, nombre de la app y correo; alcance `.../auth/drive.file`; agregarse como usuario de prueba y
+   después **Publicar la app** (en modo prueba el permiso caduca cada 7 días).
+4. *Credenciales → Crear credenciales → ID de cliente de OAuth*, tipo **App de escritorio**. Copiar el ID y el secreto.
+5. En `servidor/_rclone/`:
+   `rclone.exe config update gdrive client_id=<ID> client_secret=<SECRETO> --config rclone.conf` y luego
+   `rclone.exe config reconnect gdrive: --config rclone.conf` (abre el navegador para volver a autorizar).
+
 
 **Datos del panel (SQLite).** Todo lo que administra el panel vive en un único archivo, `servidor/monitor/otero.db`: mediciones de CPU y RAM
 (del servidor y de la PC), jugadores y latencia cada 15 s; eventos; auditoría de acciones; y los ajustes del horario, del estado de energía y de los respaldos.
