@@ -605,23 +605,23 @@ function pintarModo(activo, apagando) {
 async function cargarEnergia() {
   const e = await api('/api/energia'); if (!e || e.apagar == null) return; S.ene = e;
   pintarModo(e.activo, e.apagando_en);
-  $('#eneActivo').checked = !!e.activo; $('#eneApagar').value = e.apagar; $('#eneEncender').value = e.encender;
+  $('#eneActivo').checked = !!e.activo; $('#eneAccion').value = e.accion || 'suspender'; $('#eneApagar').value = e.apagar; $('#eneEncender').value = e.encender;
   eneDias = new Set(e.dias || []);
   $('#eneDias').innerHTML = DIAS_CORTOS.map((t, i) => `<button type="button" class="toggle-chip${eneDias.has(i) ? ' on' : ''}" data-d="${i}" title="${DIAS[i]}">${t}</button>`).join('');
   const li = (ok, t) => `<li${ok ? ' class="good"' : ''}>${ico(ok ? 'check' : 'alert')}<span>${esc(t)}</span></li>`;
   const filas = [];
-  if (!e.instalado) filas.push(li(false, 'Falta instalar: ejecuta MODO-SERVIDOR.bat instalar una sola vez (pide permisos de administrador). Sin eso el BIOS no se programa y el panel no arranca solo al encender.'));
-  if (e.bios) filas.push(li(!/^ERROR/.test(e.bios), 'BIOS: ' + e.bios));
-  if (e.activo && e.proximo_apagado) filas.push(li(true, 'Próximo apagado: ' + fmtFecha(e.proximo_apagado) + (e.espera ? ' · ' + e.espera : '')));
+  if (!e.instalado) filas.push(li(false, 'Falta instalar: ejecuta MODO-SERVIDOR.bat instalar una sola vez (pide permisos de administrador). Sin eso no se programa el encendido y el panel no arranca solo al encender.'));
+  if (e.bios) filas.push(li(!/^ERROR/.test(e.bios), 'Encendido programado: ' + e.bios));
+  if (e.activo && e.proximo_apagado) filas.push(li(true, (e.accion === 'apagar' ? 'Próximo apagado: ' : 'Próxima suspensión: ') + fmtFecha(e.proximo_apagado) + (e.espera ? ' · ' + e.espera : '')));
   else if (e.activo && e.espera) filas.push(li(true, e.espera));
-  if (!e.activo) filas.push(li(true, 'Uso personal: la PC no se apaga ni se enciende sola y no se cierran tus apps al arrancar el servidor.'));
-  if (e.apagando_en) filas.push(li(false, 'La PC se apaga a las ' + new Date(e.apagando_en).toLocaleTimeString('es-MX')));
+  if (!e.activo) filas.push(li(true, 'Uso personal: la PC no se duerme ni se enciende sola y no se cierran tus apps al arrancar el servidor.'));
+  if (e.apagando_en) filas.push(li(false, 'La PC se ' + (e.accion === 'apagar' ? 'apaga' : 'suspende') + ' a las ' + new Date(e.apagando_en).toLocaleTimeString('es-MX')));
   $('#eneEstado').innerHTML = filas.join('');
   $('#eneCancelar').hidden = !e.apagando_en;
 }
 $('#eneDias').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const d = +b.dataset.d; eneDias.has(d) ? eneDias.delete(d) : eneDias.add(d); b.classList.toggle('on'); });
 async function guardarEnergia(extra) {
-  const body = Object.assign({ activo: $('#eneActivo').checked, apagar: $('#eneApagar').value, encender: $('#eneEncender').value, dias: [...eneDias].sort() }, extra || {});
+  const body = Object.assign({ activo: $('#eneActivo').checked, accion: $('#eneAccion').value, apagar: $('#eneApagar').value, encender: $('#eneEncender').value, dias: [...eneDias].sort() }, extra || {});
   const r = await api('/api/energia', body); toast(r.salida || 'Guardado', !r.ok); cargarEnergia(); return r;
 }
 $('#eneGuardar').onclick = () => guardarEnergia();
@@ -629,8 +629,8 @@ $('#eneCancelar').onclick = async () => { const r = await api('/api/energia', { 
 $('#btnModo').onclick = async () => {
   if (!S.ene) await cargarEnergia(); if (!S.ene) return;
   const activar = !S.ene.activo;
-  const txt = activar ? `La PC se apagará sola desde las ${S.ene.apagar} (cuando el servidor ya cerró y nadie la usa) y el BIOS la encenderá a las ${S.ene.encender}. Al arrancar el servidor se cierran las apps de fondo.`
-    : 'Uso personal: la PC no se apagará ni se encenderá sola y no se cerrarán tus apps.';
+  const txt = activar ? `La PC se ${S.ene.accion === 'apagar' ? 'apagará' : 'suspenderá'} sola desde las ${S.ene.apagar} (cuando el servidor ya cerró y nadie la usa) y volverá a las ${S.ene.encender}. Al arrancar el servidor se cierran las apps de fondo.`
+    : 'Uso personal: la PC no se dormirá ni se encenderá sola y no se cerrarán tus apps.';
   if (!await confirmar(txt, activar ? 'Activar modo servidor' : 'Desactivar')) return;
   const r = await api('/api/energia', { activo: activar }); toast(r.salida || 'Hecho', !r.ok); cargarEnergia();
 };

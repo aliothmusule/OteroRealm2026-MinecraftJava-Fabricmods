@@ -3,7 +3,8 @@
 #   modo-servidor.ps1 -Activar       candado ON  (sin admin): el panel apaga la PC tras el cierre y el BIOS la enciende
 #   modo-servidor.ps1 -Desactivar    candado OFF (sin admin): uso personal; ni se apaga sola ni se enciende sola
 #   modo-servidor.ps1 -Estado        muestra la configuración y la última sincronización del BIOS
-#   modo-servidor.ps1 -Sincronizar   (lo ejecuta la tarea "Otero Realm\Energia" con privilegios altos) lleva encender/dias al BIOS
+#   modo-servidor.ps1 -Sincronizar   (lo ejecuta la tarea "Otero Realm\Energia" con privilegios altos) programa el despertar:
+#                                    temporizador de Windows (desde suspensión) + BIOS Power-On (por si la PC quedó apagada)
 #   modo-servidor.ps1 -Desinstalar   (admin) quita las tareas y apaga el encendido por BIOS
 # Estado en monitor/modo-servidor.json (lo comparten el panel, iniciar.sh y este script).
 param([switch]$Instalar, [switch]$Activar, [switch]$Desactivar, [switch]$Estado, [switch]$Sincronizar, [switch]$Desinstalar)
@@ -19,15 +20,15 @@ function Info($t) { Write-Host "  ->  $t" -ForegroundColor Cyan }
 function Aviso($t) { Write-Host "  [!] $t" -ForegroundColor Yellow }
 
 function Leer-Estado {
-    $d = [ordered]@{ activo = $false; apagar = '02:45'; encender = '18:40'; dias = @(0, 1, 2, 3, 4, 5, 6) }
+    $d = [ordered]@{ activo = $false; accion = 'suspender'; apagar = '02:45'; encender = '18:40'; dias = @(0, 1, 2, 3, 4, 5, 6) }
     if (Test-Path $Json) {
-        try { $j = Get-Content $Json -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($k in 'activo', 'apagar', 'encender', 'dias') { if ($null -ne $j.$k) { $d[$k] = $j.$k } } } catch {}
+        try { $j = Get-Content $Json -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($k in 'activo', 'accion', 'apagar', 'encender', 'dias') { if ($null -ne $j.$k) { $d[$k] = $j.$k } } } catch {}
     }
     $d
 }
 function Guardar-Estado($d) {
     New-Item -ItemType Directory -Force (Split-Path $Json) | Out-Null
-    $txt = [ordered]@{ activo = [bool]$d.activo; apagar = $d.apagar; encender = $d.encender; dias = @($d.dias | ForEach-Object { [int]$_ }) } | ConvertTo-Json
+    $txt = [ordered]@{ activo = [bool]$d.activo; accion = $d.accion; apagar = $d.apagar; encender = $d.encender; dias = @($d.dias | ForEach-Object { [int]$_ }) } | ConvertTo-Json
     [IO.File]::WriteAllText($Json, $txt, (New-Object Text.UTF8Encoding $false))
 }
 function Es-Admin { ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) }
@@ -40,7 +41,7 @@ function Mostrar-Estado {
     $dias = (@($d.dias) | ForEach-Object { $NomDias[[int]$_] }) -join ' '
     Write-Host ''
     if ($d.activo) { Write-Host '  MODO SERVIDOR: ACTIVADO' -ForegroundColor Green } else { Write-Host '  MODO SERVIDOR: DESACTIVADO (uso personal)' -ForegroundColor Yellow }
-    Write-Host "  Se apaga desde las $($d.apagar) (cuando el servidor ya cerró y nadie usa la PC)"
+    Write-Host "  Se $(if ($d.accion -eq 'apagar') { 'apaga' } else { 'suspende' }) desde las $($d.apagar) (cuando el servidor ya cerró y nadie usa la PC)"
     Write-Host "  Se enciende a las $($d.encender) · días: $dias"
     if (Test-Path $Sync) { Write-Host "  BIOS: $((Get-Content $Sync -Raw -Encoding UTF8).Trim())" }
     $t = Get-ScheduledTask -TaskPath $Carpeta -ErrorAction SilentlyContinue
@@ -76,6 +77,27 @@ function Sincronizar-Bios {
         $on = @(0..6 | Where-Object { (Valor-Bios $Dias[$_]) -eq 'Enable' })
         $txt = if ($on.Count) { 'enciende {0:00}:{1:00} · {2} (verificado {3})' -f [int](Valor-Bios 'BIOS Power-On Hour'), [int](Valor-Bios 'BIOS Power-On Minute'), (($on | ForEach-Object { $NomDias[$_] }) -join ' '), $marca } else { "encendido automático apagado (verificado $marca)" }
     } catch { $txt = "ERROR $marca : $($_.Exception.Message)" }
+    # Despertar desde suspensión: tarea con WakeToRun a la hora de encendido + temporizadores de activación permitidos con cargador.
+    try {
+        Get-ScheduledTask -TaskPath $Carpeta -TaskName 'Despertar' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
+        if ($d.activo -and @($d.dias).Count) {
+            $diasW = @($d.dias | ForEach-Object { $Dias[[int]$_] })
+            $disp = New-ScheduledTaskTrigger -Weekly -DaysOfWeek $diasW -At ('{0:00}:{1:00}' -f $hora, $min)
+            $acc = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c exit 0'
+            $aj = New-ScheduledTaskSettingsSet -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+            Register-ScheduledTask -TaskPath $Carpeta -TaskName 'Despertar' -Action $acc -Trigger $disp -Settings $aj -User 'SYSTEM' -RunLevel Highest -Force `
+                -Description 'Otero Realm: despierta la PC de la suspensión a la hora de encendido del modo servidor.' | Out-Null
+            powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1 | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null
+            $txt += ' · despierta de la suspensión a las {0:00}:{1:00}' -f $hora, $min
+        }
+    } catch { $txt += " · no se pudo programar el despertar de Windows: $($_.Exception.Message)" }
+    if ($d.activo) {
+        # que nada más despierte la PC a deshoras: mantenimiento automático de Windows y la tarjeta de red
+        try { Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance' -Name WakeUp -Value 0 -Type DWord } catch {}
+        foreach ($dev in (powercfg /devicequery wake_armed)) {
+            if ($dev -match 'Ethernet|GbE|Wi-?Fi|Wireless|Network|Red') { powercfg /devicedisablewake "$dev" | Out-Null }
+        }
+    }
     # Windows Update: horas activas = horario de la PC encendida (no reinicia durante el juego). Máximo 18 h.
     if ($d.activo) {
         try {

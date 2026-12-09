@@ -145,7 +145,7 @@ Para una PC que funciona casi solo como servidor, `MODO-DEDICADO.bat` (una vez; 
 evita la suspensión con el cargador (también al cerrar la tapa), pone en manual SysMain y Windows Search y excluye de Defender la carpeta del servidor y su Java.
 `MODO-DEDICADO.bat revertir` lo deshace. Con `MODO_DEDICADO=true`, en cada arranque se cierran las apps de `CERRAR_APPS` y Java sube a `PRIORIDAD_JAVA`.
 
-### 5.2 Modo servidor: apagado y encendido automáticos
+### 5.2 Modo servidor: suspensión y encendido automáticos
 
 Para que la PC solo esté encendida en el horario de juego:
 
@@ -153,8 +153,11 @@ Para que la PC solo esté encendida en el horario de juego:
 2. En el panel, sección Horario: horario del servidor y tarjeta *Encendido y apagado de la PC* (hora de apagado, hora de encendido y días).
 3. El candado de la barra superior (o `MODO-SERVIDOR.bat activar` / `desactivar`) cambia entre **modo servidor** y **uso personal**.
 
-Al encender, el panel arranca solo sin iniciar sesión y la PC queda en la pantalla de bloqueo. La PC solo se apaga si el servidor ya cerró,
-no hay respaldo en curso y nadie la está usando; Windows avisa 120 s antes (`shutdown /a` o el panel lo cancelan).
+Fuera de horario la PC **se suspende** (por defecto) o **se apaga** (opción en la tarjeta). Suspendida (~1-2 W) conserva la sesión de Windows,
+la terminal de Claude Code y su Remote Control, que se reconecta solo al despertar; la despierta un temporizador de Windows a la hora de encendido.
+Apagada, la enciende el BIOS y el panel arranca solo sin iniciar sesión (la PC queda en la pantalla de bloqueo), pero la sesión se pierde.
+Solo se duerme o apaga si el servidor ya cerró, no hay respaldo en curso y nadie la está usando, con 120 s de aviso cancelables desde el panel.
+Mientras el servidor está encendido, el panel impide que Windows se duerma por inactividad.
 
 ## 6. Mantenimiento
 

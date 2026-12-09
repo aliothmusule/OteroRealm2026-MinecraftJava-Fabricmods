@@ -174,3 +174,12 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   Admin se reemplazó por un tono de 440 Hz y el Oyente lo recibió por el canal correcto en los 6 escenarios (apagado lejos/cerca, encendido a 5000 bloques,
   en el Nether y a 3 bloques sin eco, apagado de nuevo); botón oculto y comando rechazado para no OP. `herramientas/prueba_e2e.py` + `generar_reporte.py`.
 
+## Modo servidor: suspender en vez de apagar (2026-12-08)
+* Nueva opción **"Fuera de horario la PC se suspende / se apaga"** (por defecto, suspender). Suspendida conserva la sesión de Windows y la terminal
+  de Claude Code con Remote Control, que se reconecta sola al despertar. Aviso de 120 s (mensaje de Windows) y segunda comprobación antes de dormir:
+  si en ese tiempo se enciende el servidor o alguien usa la PC, se anula; también se cancela desde el panel.
+* `MODO-SERVIDOR.bat` (sincronización): tarea `Otero Realm\Despertar` con *WakeToRun* a la hora de encendido, temporizadores de activación permitidos
+  con cargador, el mantenimiento automático y la tarjeta de red ya no despiertan la PC. El BIOS Power-On queda como respaldo si la PC estaba apagada.
+* El panel pide a Windows que no se duerma mientras el servidor está encendido o arrancando (`SetThreadExecutionState`).
+* Prueba: `probar_energia.py` (32 comprobaciones).
+

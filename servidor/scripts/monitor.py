@@ -423,6 +423,7 @@ def bucle():
             muestra(n)
             upnp_segun_servidor(actual.get('up'))
             if ENE is not None:
+                ENE.mantener_despierta(actual.get('up') or java_vivo())   # Windows no se duerme con el servidor encendido
                 ENE.revisar()
             if LG['lag'] > ult_lag:
                 DB.evento('LAG', "%d aviso(s) 'Can't keep up'" % (LG['lag'] - ult_lag))
@@ -822,9 +823,9 @@ class H(BaseHTTPRequestHandler):
             if self.path == '/api/energia':
                 if d.get('accion') == 'cancelar':
                     return self._json(dict(ok=True, salida=ENE.cancelar()))
-                cfg, sync = ENE.guardar({k: d[k] for k in ('activo', 'apagar', 'encender', 'dias') if k in d})
-                txt = ('Modo servidor ACTIVADO: la PC se apaga desde las %s y se enciende a las %s' % (cfg['apagar'], cfg['encender'])
-                       if cfg['activo'] else 'Modo servidor desactivado: uso personal (la PC no se apaga ni se enciende sola)')
+                cfg, sync = ENE.guardar({k: d[k] for k in ('activo', 'accion', 'apagar', 'encender', 'dias') if k in d})
+                txt = ('Modo servidor ACTIVADO: la PC se %s desde las %s y vuelve a las %s' % ('suspende' if cfg['accion'] == 'suspender' else 'apaga', cfg['apagar'], cfg['encender'])
+                       if cfg['activo'] else 'Modo servidor desactivado: uso personal (la PC no se duerme ni se enciende sola)')
                 return self._json(dict(ok=True, energia=ENE.resumen(), salida=txt + '. ' + sync))
             if self.path == '/api/respaldos':
                 a = d.get('accion')
