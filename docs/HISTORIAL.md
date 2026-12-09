@@ -201,3 +201,8 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * Horario por defecto del servidor: 18:30-02:00. El modo servidor despierta la PC a las 18:20.
 * `control.minutos_abierto()` (periodos que cruzan la medianoche cuentan como uno) y pruebas en `probar_horario.py`.
 
+## Sonido al encender (2026-12-09)
+* Al empezar a encender el servidor (`iniciar.sh`, no en pre-generación) suena en la PC `scripts/sonidos/encendiendo.wav`: 5 s, arpegio tipo campana
+  de síntesis propia (`herramientas/crear_sonidos.py`, sin licencias de terceros). Lo reproduce la tarea `Otero Realm\Sonido` (sesión interactiva,
+  `pythonw scripts/sonido.py`), así suena aunque el servidor corra sin sesión. `SONIDOS=false` en `config.env` lo apaga. `MODO-SERVIDOR.bat instalar` la registra.
+

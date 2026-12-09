@@ -163,6 +163,16 @@ if ($Instalar -or $Desinstalar) {
     Register-ScheduledTask -TaskPath $Carpeta -TaskName 'Energia' -Action $acc2 -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $p2 -Settings $ajustes -Force `
         -Description 'Otero Realm: lleva la hora de encendido del modo servidor al BIOS (HP BIOS Power-On).' | Out-Null
     Ok 'Tarea "Otero Realm\Energia": sincroniza el BIOS sin pedir permiso cada vez'
+    # 3) Sonido en la sesión abierta cuando el servidor empieza a encender (iniciar.sh -> schtasks /run)
+    $pyw = Join-Path (Split-Path $py) 'pythonw.exe'
+    if (Test-Path $pyw) {
+        $acc3 = New-ScheduledTaskAction -Execute $pyw -Argument ('"' + (Join-Path $Raiz 'scripts\sonido.py') + '" encendiendo') -WorkingDirectory $Raiz
+        $p3 = New-ScheduledTaskPrincipal -UserId $usuario -LogonType Interactive -RunLevel Limited
+        $aj3 = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
+        Register-ScheduledTask -TaskPath $Carpeta -TaskName 'Sonido' -Action $acc3 -Principal $p3 -Settings $aj3 -Force `
+            -Description 'Otero Realm: sonido en la PC cuando el servidor empieza a encender (en la sesión abierta).' | Out-Null
+        Ok 'Tarea "Otero Realm\Sonido": aviso sonoro al encender el servidor'
+    }
     New-Item -ItemType Directory -Force (Join-Path $Raiz 'logs') | Out-Null
     if (-not (Test-Path $Json)) { $d = Leer-Estado; $d.activo = $true; Guardar-Estado $d }
     Ok ('BIOS: ' + (Sincronizar-Bios))
