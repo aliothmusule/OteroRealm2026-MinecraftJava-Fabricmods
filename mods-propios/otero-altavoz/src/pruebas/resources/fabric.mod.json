@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "otero_altavoz_pruebas",
+  "version": "1.0.0",
+  "name": "Otero Altavoz (pruebas)",
+  "description": "Solo para la prueba de extremo a extremo con dos clientes; no se distribuye.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["mx.oterorealm.altavoz.pruebas.PruebaCliente"],
+    "voicechat": ["mx.oterorealm.altavoz.pruebas.PruebaVoz"]
+  },
+  "depends": { "otero_altavoz": "*", "voicechat": "*" }
+}

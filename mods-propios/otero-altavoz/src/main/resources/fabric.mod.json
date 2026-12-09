@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "otero_altavoz",
+  "version": "${version}",
+  "name": "Otero Altavoz",
+  "description": "Un OP habla a todos por Simple Voice Chat sin importar la distancia. Botón en la ventana de la V (solo OP) y comando /altavoz.",
+  "authors": ["Otero Realm"],
+  "license": "MIT",
+  "icon": "assets/otero_altavoz/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["mx.oterorealm.altavoz.Altavoz"],
+    "client": ["mx.oterorealm.altavoz.cliente.AltavozCliente"],
+    "voicechat": ["mx.oterorealm.altavoz.AltavozPlugin"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.19",
+    "minecraft": "~1.20.1",
+    "fabric-api": "*",
+    "voicechat": "*"
+  }
+}

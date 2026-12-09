@@ -88,3 +88,10 @@ servidor/usernamecache.json
 
 # Texturas descargadas para generar las guias
 herramientas/.cache/
+
+# ===== Mods propios: compilación (el .jar final se copia a servidor/mods-incluidos y cliente/payload/mods) =====
+.herramientas/
+mods-propios/*/build/
+mods-propios/*/.gradle/
+mods-propios/*/run/
+mods-propios/*/prueba-servidor/
