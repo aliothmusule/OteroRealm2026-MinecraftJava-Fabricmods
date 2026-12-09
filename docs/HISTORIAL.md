@@ -154,3 +154,14 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   Cerrar la ventana no detiene el registro: lo hace el panel en segundo plano; con la ventana oculta o minimizada la página deja de pedir datos.
 * **Marca:** el título de la consola pasa del arcoíris a un degradado amarillo-dorado y el MOTD a amarillo/dorado.
 
+## Modo servidor: apagado tras el cierre y encendido por BIOS (2026-12-08)
+* **Candado "Modo servidor"** (barra superior del panel, tarjeta *Encendido y apagado de la PC* en Horario, y `MODO-SERVIDOR.bat activar|desactivar`).
+  Activado: desde `apagar` (02:45 por defecto, ventana de 4 h) el panel apaga la PC con 120 s de aviso cuando el servidor está apagado, no hay respaldo
+  en curso, nadie la usa (sesión activa con menos de 20 min de inactividad) y lleva más de 30 min encendida; una vez por noche, cancelable.
+  El BIOS (HP *BIOS Power-On*) la enciende a la hora `encender` los días elegidos. Desactivado (uso personal): no se apaga ni se enciende sola
+  y no se cierran apps ni se sube la prioridad de Java al arrancar el servidor. Estado en `monitor/modo-servidor.json`.
+* **`MODO-SERVIDOR.bat instalar`** (una vez, administrador): tarea `Otero Realm\Panel` que arranca el panel al encender **sin iniciar sesión**
+  (S4U, sin guardar contraseña; la PC queda en la pantalla de bloqueo) y tarea `Otero Realm\Energia` (privilegios altos) que lleva la hora y los días
+  al BIOS por WMI y fija las horas activas de Windows Update, verificando lo escrito (`monitor/modo-servidor-bios.txt`). `desinstalar` lo quita todo.
+* Probado en HP ProBook 645 G4 (BIOS Q82 01.24): *BIOS Power-On* por días y hora, sin contraseña de BIOS. Prueba: `python herramientas/probar_energia.py` (23 comprobaciones).
+

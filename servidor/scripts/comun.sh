@@ -33,6 +33,9 @@ buscar_python(){ # deja en PY el comando de Python 3 (python, python3 o py)
   return 1
 }
 
+# Candado "modo servidor" (monitor/modo-servidor.json, lo escriben el panel y MODO-SERVIDOR.bat)
+modo_servidor_activo(){ grep -Eq '"activo": *true' "$RAIZ/monitor/modo-servidor.json" 2>/dev/null; }
+
 es_windows(){ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) return 0;; *) return 1;; esac; }
 
 # Windows: desactiva QuickEdit en ESTA ventana de consola mientras corre el script (un clic dentro congelaria el servidor

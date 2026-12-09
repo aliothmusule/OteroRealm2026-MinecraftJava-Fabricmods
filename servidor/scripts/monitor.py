@@ -18,10 +18,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import actividad
 import control
 import datos
+import energia
 import respaldos
 
 DB = None   # base SQLite del panel (monitor/otero.db); se abre en __main__ cuando el puerto ya es nuestro
 ACT = None  # registro de actividad de los jugadores (actividad.py), usa la misma base
+ENE = None  # modo servidor: apagado de la PC tras el cierre y encendido por BIOS (energia.py)
 ap = argparse.ArgumentParser()
 ap.add_argument('--puerto', type=int, default=8765)
 ap.add_argument('--externo', default='')
@@ -420,6 +422,8 @@ def bucle():
         try:
             muestra(n)
             upnp_segun_servidor(actual.get('up'))
+            if ENE is not None:
+                ENE.revisar()
             if LG['lag'] > ult_lag:
                 DB.evento('LAG', "%d aviso(s) 'Can't keep up'" % (LG['lag'] - ult_lag))
                 ult_lag = LG['lag']
@@ -632,7 +636,7 @@ RESP = None
 
 
 def iniciar_supervisor():
-    global SUP, RESP
+    global SUP, RESP, ENE
     RESP = respaldos.Respaldos(dict(raiz=RAIZ, mundo=lambda: CFG.get('NOMBRE_MUNDO', 'OteroRealm2026'), rcon=lambda c: rcon(c), arriba=arriba,
                                    auditar=lambda t: auditar('respaldo', t), python=python_exe(),
                                    pc=lambda: (actual.get('consola_ms'), (actual.get('sys') or {}).get('free')), db=DB))
@@ -640,6 +644,8 @@ def iniciar_supervisor():
                                   bash=bash_exe, auditar=lambda t: auditar('control', t), python=python_exe(),
                                   respaldo=lambda: RESP.ahora('antes de cerrar', espera=True), db=DB))
     atexit.register(SUP.apagar_todo)
+    ENE = energia.Energia(dict(raiz=RAIZ, arriba=arriba, java_vivo=java_vivo, respaldando=lambda: bool(RESP.ocupado),
+                               auditar=lambda t: auditar('energia', t), evento=lambda n, t: DB.evento(n, t)))
 
 
 def forzar_cierre():
@@ -746,7 +752,8 @@ class H(BaseHTTPRequestHandler):
                 ev = sorted(list(LG['eventos'])[-25:] + res['eventos'], key=lambda e: e['t'])[-30:]
                 return self._json(dict(actual=actual, historial=list(historial)[-240:], eventos=ev,
                                        intervalo=args.intervalo, externo=args.externo, control=res, pregen=pregen_estado(),
-                                       respaldo=dict(ultimo=RESP.est.get('ultimo'), actividad_min=round(RESP.est['actividad_min'], 1), ocupado=RESP.ocupado)))
+                                       respaldo=dict(ultimo=RESP.est.get('ultimo'), actividad_min=round(RESP.est['actividad_min'], 1), ocupado=RESP.ocupado),
+                                       energia=dict(activo=ENE.leer()['activo'], apagando_en=ENE.apagado_en)))
         if u.path == '/api/respaldos':
             return self._json(RESP.info())
         if u.path == '/api/metricas':
@@ -761,6 +768,8 @@ class H(BaseHTTPRequestHandler):
             return self._json(ACT.dia(dia))
         if u.path == '/api/actividad/historial':
             return self._json(ACT.historial(entero(q.get('dias', ['30'])[0], 7, 180, 30)))
+        if u.path == '/api/energia':
+            return self._json(ENE.resumen())
         if u.path == '/api/disponibilidad':
             return self._json(dict(buckets=disponibilidad()))
         if u.path == '/api/estado':
@@ -810,6 +819,13 @@ class H(BaseHTTPRequestHandler):
                 return self._json(dict(ok=True, salida=poder(d)))
             if self.path == '/api/horario':
                 return self._json(dict(ok=True, horario=SUP.set_horario(d), salida='Horario guardado'))
+            if self.path == '/api/energia':
+                if d.get('accion') == 'cancelar':
+                    return self._json(dict(ok=True, salida=ENE.cancelar()))
+                cfg, sync = ENE.guardar({k: d[k] for k in ('activo', 'apagar', 'encender', 'dias') if k in d})
+                txt = ('Modo servidor ACTIVADO: la PC se apaga desde las %s y se enciende a las %s' % (cfg['apagar'], cfg['encender'])
+                       if cfg['activo'] else 'Modo servidor desactivado: uso personal (la PC no se apaga ni se enciende sola)')
+                return self._json(dict(ok=True, energia=ENE.resumen(), salida=txt + '. ' + sync))
             if self.path == '/api/respaldos':
                 a = d.get('accion')
                 auditar('respaldos', json.dumps(d, ensure_ascii=False)[:200])

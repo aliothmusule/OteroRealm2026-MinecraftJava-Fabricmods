@@ -145,6 +145,17 @@ Para una PC que funciona casi solo como servidor, `MODO-DEDICADO.bat` (una vez; 
 evita la suspensión con el cargador (también al cerrar la tapa), pone en manual SysMain y Windows Search y excluye de Defender la carpeta del servidor y su Java.
 `MODO-DEDICADO.bat revertir` lo deshace. Con `MODO_DEDICADO=true`, en cada arranque se cierran las apps de `CERRAR_APPS` y Java sube a `PRIORIDAD_JAVA`.
 
+### 5.2 Modo servidor: apagado y encendido automáticos
+
+Para que la PC solo esté encendida en el horario de juego:
+
+1. `MODO-SERVIDOR.bat instalar` una sola vez (pide permisos de administrador). Requiere un BIOS de HP con *BIOS Power-On*.
+2. En el panel, sección Horario: horario del servidor y tarjeta *Encendido y apagado de la PC* (hora de apagado, hora de encendido y días).
+3. El candado de la barra superior (o `MODO-SERVIDOR.bat activar` / `desactivar`) cambia entre **modo servidor** y **uso personal**.
+
+Al encender, el panel arranca solo sin iniciar sesión y la PC queda en la pantalla de bloqueo. La PC solo se apaga si el servidor ya cerró,
+no hay respaldo en curso y nadie la está usando; Windows avisa 120 s antes (`shutdown /a` o el panel lo cancelan).
+
 ## 6. Mantenimiento
 
 **Datos del panel (SQLite).** Todo lo que administra el panel vive en un único archivo, `servidor/monitor/otero.db`: mediciones de CPU y RAM
