@@ -26,7 +26,7 @@ AVISO_S = 120            # segundos de aviso antes de dormir/apagar (se puede ca
 SESION_OCUPADA_MIN = 20  # una sesión activa con menos minutos de inactividad que esto cuenta como "alguien la usa"
 RECIEN_ENCENDIDA_MIN = 30  # si la PC lleva menos que esto encendida (p. ej. la prendió alguien a mano), no se duerme
 ACCIONES = ('suspender', 'apagar')
-BASE = dict(activo=False, accion='suspender', apagar='02:45', encender='18:40', dias=list(range(7)))
+BASE = dict(activo=False, accion='suspender', apagar='02:45', encender='18:20', dias=list(range(7)))
 RE_HM = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
 SIN_VENTANA = 0x08000000
 ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001

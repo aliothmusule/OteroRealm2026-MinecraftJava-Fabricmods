@@ -93,6 +93,25 @@ def intervalos_abiertos(ahora, h, dias_atras=2, dias_adelante=35):
     return _restar(base, _unir(cortes)), (ini, fin)
 
 
+def minutos_abierto(ahora, h):
+    """Minutos que lleva abierto el periodo actual del horario (None si ahora está cerrado). Busca hacia atrás de 15 en 15 min
+    y luego de minuto en minuto; un periodo que cruza la medianoche (p. ej. 18:30-02:00) cuenta como uno solo (hasta 7 días)."""
+    if not estado_deseado(ahora, h)['abierto']:
+        return None
+    ini = ahora
+    for _ in range(7 * 96):
+        prev = ini - dt.timedelta(minutes=15)
+        if not estado_deseado(prev, h)['abierto']:
+            break
+        ini = prev
+    for _ in range(15):
+        prev = ini - dt.timedelta(minutes=1)
+        if not estado_deseado(prev, h)['abierto']:
+            break
+        ini = prev
+    return (ahora - ini).total_seconds() / 60
+
+
 def estado_deseado(ahora, h):
     """-> dict(abierto, hasta, motivo). 'hasta' = cuando cambia el estado (None si no hay cambio en ~5 semanas)."""
     ivs, (ini, fin) = intervalos_abiertos(ahora, h)
