@@ -17,6 +17,18 @@ def check(nombre, cond, extra=''):
     print(('OK    ' if cond else 'FALLA '), nombre, '' if cond else '-> ' + str(extra), flush=True)
 
 
+class Temporizador:
+    """Reemplaza a threading.Timer: se dispara a mano con disparar()."""
+    def __init__(self, fn):
+        self.fn, self.cancelado = fn, False
+
+    def cancel(self):
+        self.cancelado = True
+
+    def disparar(self):
+        return None if self.cancelado else self.fn()
+
+
 QUSER = ''' USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
 >aliot                 console             1  Active      %s   8/12/2026 18:33
  otro                                      2  Disc        none   8/12/2026 10:00
@@ -27,12 +39,16 @@ def main():
     t = os.path.join(tempfile.gettempdir(), 'otero_prueba_energia')
     shutil.rmtree(t, ignore_errors=True)
     os.makedirs(os.path.join(t, 'monitor'))
-    est = dict(arriba=False, java=False, resp=False, idle='none', uptime=600, apagados=[], tareas=[], cancel=0)
+    est = dict(arriba=False, java=False, resp=False, idle='none', uptime=600, apagados=[], tareas=[], cancel=0,
+               avisos=[], suspendida=0, timers=[], despierta=[])
     ctx = dict(raiz=t, arriba=lambda: est['arriba'], java_vivo=lambda: est['java'], respaldando=lambda: est['resp'],
                auditar=lambda x: None, evento=lambda n, x: None, quser=lambda: QUSER % est['idle'],
                uptime_min=lambda: est['uptime'], apagar=lambda s, m: est['apagados'].append((s, m)),
                cancelar=lambda: est.__setitem__('cancel', est['cancel'] + 1) or True,
-               correr_tarea=lambda n: est['tareas'].append(n) or 'BIOS en sincronizacion')
+               correr_tarea=lambda n: est['tareas'].append(n) or 'BIOS en sincronizacion',
+               avisar=lambda m: est['avisos'].append(m), suspender=lambda: est.__setitem__('suspendida', est['suspendida'] + 1),
+               temporizador=lambda seg, fn: est['timers'].append(Temporizador(fn)) or est['timers'][-1],
+               despierta=lambda v: est['despierta'].append(v))
     e = energia.Energia(ctx)
     D = lambda h, m, dia=9: dt.datetime(2026, 12, dia, h, m)
 
@@ -47,7 +63,8 @@ def main():
     check('desactivado: no apaga aunque sea la hora', e.revisar(D(3, 0)) is False and not est['apagados'])
 
     # ---- activar ----
-    cfg, sync = e.guardar(dict(activo=True, apagar='02:45', encender='18:40', dias=[0, 1, 2, 3, 4, 5, 6]))
+    check('por defecto suspende (no apaga)', e.leer()['accion'] == 'suspender')
+    cfg, sync = e.guardar(dict(activo=True, accion='apagar', apagar='02:45', encender='18:40', dias=[0, 1, 2, 3, 4, 5, 6]))
     check('activar guarda y pide sincronizar el BIOS', cfg['activo'] and est['tareas'] == [energia.TAREA_SYNC], (cfg, est['tareas']))
     try:
         e.guardar(dict(apagar='25:00')); check('rechaza horas inválidas', False)
@@ -68,7 +85,7 @@ def main():
     check('todo listo: apaga con aviso', e.revisar(D(2, 54)) is True and est['apagados'] and est['apagados'][0][0] == energia.AVISO_S, est['apagados'])
     check('el aviso dice a qué hora vuelve', '18:40' in est['apagados'][0][1])
     check('solo una vez por noche', e.revisar(D(2, 56)) is False and len(est['apagados']) == 1)
-    check('cancelar', e.cancelar() == 'Apagado cancelado' and est['cancel'] == 1 and e.apagado_en is None)
+    check('cancelar', e.cancelar().startswith('Cancelado') and est['cancel'] == 1 and e.apagado_en is None)
     check('tras cancelar no reintenta esa noche', e.revisar(D(3, 30)) is False and len(est['apagados']) == 1)
     check('la noche siguiente vuelve a apagar', e.revisar(D(2, 50, dia=10)) is True and len(est['apagados']) == 2)
 
@@ -76,6 +93,26 @@ def main():
     e2 = energia.Energia(dict(ctx, raiz=t))
     e2.guardar(dict(apagar='23:30'))
     check('apagar 23:30: a la 01:00 sigue en ventana', e2.revisar(D(1, 0, dia=11)) is True)
+
+    # ---- suspender (por defecto): aviso, segunda comprobación al terminar y cancelación ----
+    e3 = energia.Energia(dict(ctx, raiz=t))
+    e3.guardar(dict(accion='suspender', apagar='02:45'))
+    apagados_antes = len(est['apagados'])
+    check('suspender: avisa y programa la suspensión', e3.revisar(D(2, 50, dia=13)) is True and est['avisos'] and len(est['timers']) == 1, est['avisos'])
+    check('suspender: no apaga', len(est['apagados']) == apagados_antes)
+    check('suspender: el aviso dice a qué hora vuelve', '18:40' in est['avisos'][-1] and 'suspende' in est['avisos'][-1])
+    check('suspender: al terminar el aviso se suspende', est['timers'][-1].disparar() is True and est['suspendida'] == 1)
+    e3.revisar(D(2, 50, dia=14)); est['arriba'] = True
+    check('suspender: si encienden el servidor durante el aviso, se anula', est['timers'][-1].disparar() is False and est['suspendida'] == 1)
+    est['arriba'] = False
+    e3.revisar(D(2, 50, dia=15))
+    check('suspender: cancelar desde el panel', e3.cancelar().startswith('Cancelado') and est['timers'][-1].cancelado and est['suspendida'] == 1)
+    try:
+        e3.guardar(dict(accion='hibernar')); check('rechaza acciones inválidas', False)
+    except ValueError:
+        check('rechaza acciones inválidas', True)
+    e3.mantener_despierta(True); e3.mantener_despierta(True); e3.mantener_despierta(False)
+    check('mantener despierta: solo cambia cuando cambia el servidor', est['despierta'] == [True, False], est['despierta'])
 
     # ---- desactivar ----
     e.guardar(dict(activo=False))

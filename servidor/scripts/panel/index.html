@@ -261,15 +261,16 @@
 
           <article class="card s12" id="eneCard">
             <div class="card-head wrap"><div><h3>Encendido y apagado de la PC</h3>
-              <p class="muted small">Con el <b>modo servidor</b> activado, la PC se apaga sola después del cierre (servidor apagado, respaldo terminado y nadie usándola) y el BIOS la vuelve a encender. Desactívalo para usar la PC normalmente.</p></div>
+              <p class="muted small">Con el <b>modo servidor</b> activado, la PC se duerme sola después del cierre (servidor apagado, respaldo terminado y nadie usándola) y vuelve a la hora de encendido. Desactívalo para usar la PC normalmente.</p></div>
               <label class="switch"><input type="checkbox" id="eneActivo"><span class="track"></span><span class="lbl">Modo servidor</span></label></div>
             <div class="ene-grid">
-              <label class="field">Apagar la PC desde las<input type="time" id="eneApagar" value="02:45"></label>
+              <label class="field">Fuera de horario la PC<select id="eneAccion"><option value="suspender">Se suspende (recomendado: tu sesión y Claude siguen abiertos)</option><option value="apagar">Se apaga (lo enciende el BIOS; se pierde la sesión)</option></select></label>
+              <label class="field">Dormir la PC desde las<input type="time" id="eneApagar" value="02:45"></label>
               <label class="field">Encender la PC a las<input type="time" id="eneEncender" value="18:40"></label>
               <div class="field">Días que se enciende sola<div class="chips" id="eneDias"></div></div>
             </div>
             <ul class="tips" id="eneEstado"></ul>
-            <div class="row"><button class="btn primary" id="eneGuardar"><svg class="i"><use href="#i-check"/></svg>Guardar energía</button><button class="btn soft danger" id="eneCancelar" hidden>Cancelar apagado en curso</button></div>
+            <div class="row"><button class="btn primary" id="eneGuardar"><svg class="i"><use href="#i-check"/></svg>Guardar energía</button><button class="btn soft danger" id="eneCancelar" hidden>Cancelar suspensión / apagado</button></div>
           </article>
 
           <article class="card s12 savebar"><span class="muted" id="schInfo">Los cambios se aplican al guardar.</span><button class="btn primary" id="schSave"><svg class="i"><use href="#i-check"/></svg>Guardar horario</button></article>
