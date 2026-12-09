@@ -231,6 +231,17 @@ def _correr_rclone(raiz, args, timeout=6 * 3600):
     return subprocess.run([exe, '--config', conf, '--retries', '3', '--low-level-retries', '10'] + args, **kw)
 
 
+def llave_propia(raiz):
+    """True si [gdrive] usa un client_id propio. La llave compartida de rclone para Google Drive se retira en 2026
+    (guía en docs/GUIA-SERVIDOR.md, sección 6)."""
+    try:
+        txt = open(os.path.join(raiz, '_rclone', 'rclone.conf'), encoding='utf-8', errors='replace').read()
+    except OSError:
+        return False
+    sec = txt.split('[gdrive]', 1)[-1].split('\n[', 1)[0]
+    return any(l.split('=', 1)[0].strip() == 'client_id' and l.split('=', 1)[1].strip() for l in sec.splitlines() if '=' in l)
+
+
 def sincronizar_nube(raiz, cfg):
     """Sube los respaldos que falten y poda la nube. Devuelve un texto con el resultado."""
     dest = os.path.join(raiz, 'respaldos')
@@ -483,7 +494,8 @@ class Respaldos:
 
     def nube_info(self):
         subidos = _leer(os.path.join(self.raiz, 'respaldos', 'nube.json'), {})
-        return dict(activa=bool(self.cfg.get('nube')), disponible=bool(_rclone(self.raiz)), subiendo=self.subiendo, resultado=self.nube_resultado,
+        return dict(activa=bool(self.cfg.get('nube')), disponible=bool(_rclone(self.raiz)), llave_propia=llave_propia(self.raiz),
+                    subiendo=self.subiendo, resultado=self.nube_resultado,
                     ultimo=self.nube_ultimo, archivos=len(subidos), bytes=sum(m['bytes'] for m in subidos.values()), destino=REMOTO.replace('gdrive:', 'Google Drive: '))
 
     def restaurar(self, rid):

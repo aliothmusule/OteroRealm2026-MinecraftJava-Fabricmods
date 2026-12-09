@@ -259,6 +259,7 @@ function renderInicio(d) {
   if (a.consola_ms > 150) tips.push(['alert', `El servidor responde lento (${fmtMs(a.consola_ms)}). Baja VIEW_DISTANCE/SIMULATION_DISTANCE o pre-genera el mapa con Chunky.`]);
   if (a.errores > 0) tips.push(['alert', `${a.errores} error(es) en el registro desde el arranque: mira la sección Registro.`]);
   const rb = d.respaldo; if (rb && !rb.ultimo) tips.push(['alert', 'Todavía no hay ningún respaldo del mundo. Pulsa Respaldos → Respaldar ahora.']); else if (rb && rb.ultimo && Date.now() / 1000 - rb.ultimo > 86400 && (a.jugadores || rb.actividad_min > 5)) tips.push(['alert', 'El último respaldo tiene más de 24 h y ha habido actividad.']);
+  if (rb && rb.nube && !rb.llave_propia) tips.push(['alert', 'Pendiente: crear tu propia llave de Google (client_id) para rclone. La llave compartida se retira en 2026 y entonces los respaldos dejarían de subirse a Drive (los locales siguen). Es gratis, ~10 min: docs/GUIA-SERVIDOR.md, sección 6.']);
   const pg = d.pregen;
   if (pg && pg.estado === 'desactualizada') tips.push(['alert', `La pre-generación (radio ${pg.radio}, ${pg.fecha}) quedó desactualizada: los mods cambiaron y el terreno ya generado no los incluye.`]);
   else if (pg && pg.estado === 'sin') tips.push(['clock', pg.candado_cerrado ? 'El mundo aún no está pre-generado: con el modpack ya cerrado, ejecuta PREGENERAR.bat de noche.' : 'Candado de pre-generación cerrado: aún cambias mods. Cuando quede definitivo pon MODPACK_CERRADO=true en config.env.']);

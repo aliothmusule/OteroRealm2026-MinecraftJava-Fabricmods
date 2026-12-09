@@ -753,7 +753,8 @@ class H(BaseHTTPRequestHandler):
                 ev = sorted(list(LG['eventos'])[-25:] + res['eventos'], key=lambda e: e['t'])[-30:]
                 return self._json(dict(actual=actual, historial=list(historial)[-240:], eventos=ev,
                                        intervalo=args.intervalo, externo=args.externo, control=res, pregen=pregen_estado(),
-                                       respaldo=dict(ultimo=RESP.est.get('ultimo'), actividad_min=round(RESP.est['actividad_min'], 1), ocupado=RESP.ocupado),
+                                       respaldo=dict(ultimo=RESP.est.get('ultimo'), actividad_min=round(RESP.est['actividad_min'], 1), ocupado=RESP.ocupado,
+                                                     nube=bool(RESP.cfg.get('nube')), llave_propia=respaldos.llave_propia(RAIZ)),
                                        energia=dict(activo=ENE.leer()['activo'], apagando_en=ENE.apagado_en)))
         if u.path == '/api/respaldos':
             return self._json(RESP.info())
