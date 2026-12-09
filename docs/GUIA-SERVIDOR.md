@@ -161,6 +161,12 @@ Mientras el servidor está encendido, el panel impide que Windows se duerma por 
 
 ## 6. Mantenimiento
 
+**Respaldos en Google Drive.** Una sola vez: descargar rclone (rclone.org) en `servidor/_rclone/rclone.exe` y conectar la cuenta con
+`servidor/_rclone/rclone.exe config create gdrive drive scope=drive.file --config servidor/_rclone/rclone.conf` (abre el navegador para autorizar).
+Luego, en el panel, sección Respaldos, activar *Subir a Drive*. Los archivos quedan en `OteroRealm2026/respaldos` de Mi unidad.
+`rclone.conf` contiene el permiso de acceso: no se comparte ni se sube a GitHub.
+
+
 **Datos del panel (SQLite).** Todo lo que administra el panel vive en un único archivo, `servidor/monitor/otero.db`: mediciones de CPU y RAM
 (del servidor y de la PC), jugadores y latencia cada 15 s; eventos; auditoría de acciones; y los ajustes del horario, del estado de energía y de los respaldos.
 La gráfica **Rendimiento en el tiempo** (Inicio) consulta esa base por rangos de 1 h, 6 h, 24 h, 7 d y 30 d. Se conservan 30 días.

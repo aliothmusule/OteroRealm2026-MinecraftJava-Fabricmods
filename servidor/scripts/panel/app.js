@@ -459,10 +459,23 @@ async function respaldos() {
   $('#rbSize').textContent = fmtBytes(d.bytes); $('#rbDisk').textContent = d.libre_gb != null ? `Libre en el disco: ${d.libre_gb} GB` : '';
   $('#rbCount').textContent = d.puntos.length + ' punto(s) · tope ' + c.max_gb + ' GB · se conservan ' + c.conservar_dias + ' días';
   if (!S.rcEdit) { $('#rcAuto').checked = c.auto; $('#rcVacio').checked = c.al_vaciarse; $('#rcUmbral').value = c.umbral_jugador_min; $('#rcMin').value = c.min_minutos; $('#rcMax').value = c.max_horas; $('#rcFull').value = c.completo_cada_dias; $('#rcDias').value = c.conservar_dias; $('#rcGb').value = c.max_gb; }
+  const n = d.nube || {}, li = (ok, t) => `<li${ok ? ' class="good"' : ''}>${ico(ok ? 'check' : 'alert')}<span>${esc(t)}</span></li>`;
+  if (!S.nubeEdit) { $('#rcNube').checked = !!c.nube; $('#rcNubeDias').value = c.nube_dias; $('#rcNubeGb').value = c.nube_max_gb; }
+  $('#nubeEstado').innerHTML = (!n.disponible ? li(false, 'rclone no está configurado con Google Drive (carpeta servidor/_rclone).') : '')
+    + (n.subiendo ? li(false, 'Subiendo a Google Drive…') : '')
+    + (n.disponible ? li(true, `${n.archivos} respaldo(s) en ${n.destino} · ${fmtBytes(n.bytes)}${n.ultimo ? ' · última revisión ' + hace(n.ultimo) : ''}`) : '')
+    + (n.resultado ? li(!/ERROR/.test(n.resultado), n.resultado) : '');
+  $('#nubeAhora').disabled = !n.disponible || !!n.subiendo;
   $('#rbList').innerHTML = d.puntos.length ? d.puntos.map(r => `<li><div class="meta"><b>${esc(new Date(r.ts * 1000).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}<span class="kind ${r.tipo}">${r.tipo}</span></b>
     <small>${fmtBytes(r.bytes)} · ${r.archivos} archivos · ${esc(r.motivo)}</small></div><button class="btn soft sm" data-rest="${esc(r.id)}">Restaurar</button></li>`).join('') : '<li class="muted">Todavía no hay puntos.</li>';
 }
 $('#v-respaldos').addEventListener('input', e => { if (e.target.closest('.card.s6')) S.rcEdit = true; });
+$('#nubeCard').addEventListener('input', () => { S.nubeEdit = true; });
+$('#nubeGuardar').onclick = async () => {
+  const r = await api('/api/respaldos', { accion: 'config', cfg: { nube: $('#rcNube').checked, nube_dias: +$('#rcNubeDias').value, nube_max_gb: +$('#rcNubeGb').value } });
+  toast(r.ok ? 'Copia en Google Drive guardada' : r.salida, !r.ok); S.nubeEdit = false; respaldos();
+};
+$('#nubeAhora').onclick = async () => { const r = await api('/api/respaldos', { accion: 'nube' }); toast(r.salida, !r.ok); setTimeout(respaldos, 1500); };
 $('#rbNow').onclick = async () => { const r = await api('/api/respaldos', { accion: 'ahora' }); toast(r.salida, !r.ok); setTimeout(respaldos, 800); };
 $('#rbFull').onclick = async () => { const r = await api('/api/respaldos', { accion: 'completo' }); toast(r.salida, !r.ok); setTimeout(respaldos, 800); };
 $('#rcSave').onclick = async () => {

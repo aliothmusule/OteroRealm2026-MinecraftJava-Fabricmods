@@ -342,6 +342,14 @@
             <ul class="plist rpoints" id="rbList"></ul>
             <p class="muted small">Restaurar crea una <b>carpeta nueva</b> en <code>respaldos/</code> (nunca pisa tu mundo). Luego apaga el servidor, renombra el mundo actual y pon esa carpeta en su lugar.</p>
           </article>
+          <article class="card s12" id="nubeCard">
+            <div class="card-head wrap"><div><h3>Copia en Google Drive</h3><p class="muted small">Después de cada respaldo se sube el archivo nuevo a tu Drive con rclone. En horario de juego sube despacio (1.5 MB/s) para no quitarles internet a los jugadores.</p></div>
+              <label class="switch"><input type="checkbox" id="rcNube"><span class="track"></span><span class="lbl">Subir a Drive</span></label></div>
+            <div class="two"><label class="field">Conservar en Drive (días)<input type="number" id="rcNubeDias" min="1" max="3650"></label>
+              <label class="field">Tope en Drive (GB)<input type="number" id="rcNubeGb" min="1" max="100000"></label></div>
+            <ul class="tips" id="nubeEstado"></ul>
+            <div class="row"><button class="btn primary" id="nubeGuardar"><svg class="i"><use href="#i-check"/></svg>Guardar</button><button class="btn soft" id="nubeAhora">Subir ahora</button></div>
+          </article>
           <article class="card s12"><div class="card-head"><h3>Cómo funciona</h3></div>
             <ul class="tips"><li class="good"><svg class="i"><use href="#i-check"/></svg><span><b>Solo cuando hay algo que proteger:</b> si nadie jugó y nada cambió, no gasta CPU ni disco.</span></li>
               <li class="good"><svg class="i"><use href="#i-check"/></svg><span><b>Cuida tu PC:</b> si hay lag o poca RAM libre, espera (hasta 2 h) antes de respaldar.</span></li>
