@@ -92,7 +92,7 @@ escribir_propiedades(){
   # server.properties lo maneja config.env: se regenera cada inicio.
   cat > $P <<EOP
 #Generado por Otero Realm desde config.env (no edites a mano, edita config.env)
-motd=\u00A7b\u00A7lOtero Realm \u00A76Java Edition 2026 \u00A7d+Mods
+motd=\u00A7e\u00A7lOtero Realm \u00A76Java Edition 2026 \u00A77+Mods
 server-port=${PUERTO}
 online-mode=${ONLINE_MODE}
 white-list=${WHITELIST}
@@ -148,9 +148,9 @@ preparar_jugadores(){
 
 baner(){
   local t=("  ___  _____ _____ ____   ___    ____  _____    _    _     __  __ " " / _ \|_   _| ____|  _ \ / _ \  |  _ \| ____|  / \  | |   |  \/  |" "| | | | | | |  _| | |_) | | | | | |_) |  _|   / _ \ | |   | |\/| |" "| |_| | | | | |___|  _ <| |_| | |  _ <| |___ / ___ \| |___| |  | |" " \___/  |_| |_____|_| \_\\___/  |_| \_\_____/_/   \_\_____|_|  |_|")
-  local cols=(31 33 32 36 34 35) i=0 l
-  for l in "${t[@]}"; do printf '\e[1;%sm%s\e[0m\n' "${cols[$((i%6))]}" "$l"; i=$((i+1)); sleep 0.08 2>/dev/null; done
-  printf '\e[1;36m   ✦ Java Edition 2026 · +mods · Simple Voice Chat ✦\e[0m\n\n'
+  local cols=(226 220 220 214 214) i=0 l   # degradado amarillo -> dorado (256 colores)
+  for l in "${t[@]}"; do printf '\e[1;38;5;%sm%s\e[0m\n' "${cols[$((i%5))]}" "$l"; i=$((i+1)); sleep 0.08 2>/dev/null; done
+  printf '\e[1;38;5;178m   ✦ Java Edition 2026 · +mods · Simple Voice Chat ✦\e[0m\n\n'
 }
 
 # Firma corta de los mods del servidor (nombre + tamano de cada jar). Si cambia un mod, cambia la firma.
