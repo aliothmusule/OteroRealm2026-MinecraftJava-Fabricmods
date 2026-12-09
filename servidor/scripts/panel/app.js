@@ -458,7 +458,7 @@ async function respaldos() {
   $('#rbResult').textContent = d.resultado || ''; $('#rbNow').disabled = $('#rbFull').disabled = !!d.ocupado;
   $('#rbSize').textContent = fmtBytes(d.bytes); $('#rbDisk').textContent = d.libre_gb != null ? `Libre en el disco: ${d.libre_gb} GB` : '';
   $('#rbCount').textContent = d.puntos.length + ' punto(s) · tope ' + c.max_gb + ' GB · se conservan ' + c.conservar_dias + ' días';
-  if (!S.rcEdit) { $('#rcAuto').checked = c.auto; $('#rcVacio').checked = c.al_vaciarse; $('#rcUmbral').value = c.umbral_jugador_min; $('#rcMin').value = c.min_minutos; $('#rcMax').value = c.max_horas; $('#rcFull').value = c.completo_cada_dias; $('#rcDias').value = c.conservar_dias; $('#rcGb').value = c.max_gb; }
+  if (!S.rcEdit) { $('#rcAuto').checked = c.auto; $('#rcVacio').checked = c.al_vaciarse; $('#rcAvisar').checked = c.avisar !== false; $('#rcUmbral').value = c.umbral_jugador_min; $('#rcMin').value = c.min_minutos; $('#rcMax').value = c.max_horas; $('#rcFull').value = c.completo_cada_dias; $('#rcDias').value = c.conservar_dias; $('#rcGb').value = c.max_gb; }
   const n = d.nube || {}, li = (ok, t) => `<li${ok ? ' class="good"' : ''}>${ico(ok ? 'check' : 'alert')}<span>${esc(t)}</span></li>`;
   if (!S.nubeEdit) { $('#rcNube').checked = !!c.nube; $('#rcNubeDias').value = c.nube_dias; $('#rcNubeGb').value = c.nube_max_gb; }
   $('#nubeEstado').innerHTML = (!n.disponible ? li(false, 'rclone no está configurado con Google Drive (carpeta servidor/_rclone).') : '')
@@ -479,7 +479,7 @@ $('#nubeAhora').onclick = async () => { const r = await api('/api/respaldos', { 
 $('#rbNow').onclick = async () => { const r = await api('/api/respaldos', { accion: 'ahora' }); toast(r.salida, !r.ok); setTimeout(respaldos, 800); };
 $('#rbFull').onclick = async () => { const r = await api('/api/respaldos', { accion: 'completo' }); toast(r.salida, !r.ok); setTimeout(respaldos, 800); };
 $('#rcSave').onclick = async () => {
-  const cfg = { auto: $('#rcAuto').checked, al_vaciarse: $('#rcVacio').checked, umbral_jugador_min: +$('#rcUmbral').value, min_minutos: +$('#rcMin').value, max_horas: +$('#rcMax').value, completo_cada_dias: +$('#rcFull').value, conservar_dias: +$('#rcDias').value, max_gb: +$('#rcGb').value };
+  const cfg = { auto: $('#rcAuto').checked, al_vaciarse: $('#rcVacio').checked, avisar: $('#rcAvisar').checked, umbral_jugador_min: +$('#rcUmbral').value, min_minutos: +$('#rcMin').value, max_horas: +$('#rcMax').value, completo_cada_dias: +$('#rcFull').value, conservar_dias: +$('#rcDias').value, max_gb: +$('#rcGb').value };
   const r = await api('/api/respaldos', { accion: 'config', cfg }); toast(r.salida || 'Guardado', !r.ok); S.rcEdit = false; respaldos();
 };
 $('#rbList').addEventListener('click', async e => {
