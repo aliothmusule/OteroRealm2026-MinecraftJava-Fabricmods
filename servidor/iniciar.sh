@@ -213,6 +213,9 @@ if [ "$PREGEN" = 1 ]; then
     echo "chunky world minecraft:overworld"
     echo "chunky radius $PREGEN_R"
     echo "chunky start"
+    # Si quedó una tarea cortada (ventana cerrada, Ctrl+C), Chunky pregunta continuar/confirmar y no avanza:
+    # se confirma la tarea nueva con este radio (lo ya generado se salta rápido).
+    sleep 8; grep -q 'A task was already started' logs/latest.log 2>/dev/null && echo "chunky confirm"
     until grep -q 'Task finished' logs/latest.log 2>/dev/null; do [ -f logs/.fin ] && exit 1; sleep 5; done
     sleep 3; echo "stop"
   ) | lanzar
