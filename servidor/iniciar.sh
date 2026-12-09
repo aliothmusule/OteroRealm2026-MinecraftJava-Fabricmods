@@ -217,6 +217,13 @@ if [ "$PREGEN" = 1 ]; then
     sleep 3; echo "stop"
   ) | lanzar
   st="${PIPESTATUS[1]}"
+  # Java puede salir con 0 aunque el servidor no haya arrancado (p. ej. el mundo abierto por otro servidor):
+  # solo cuenta como hecha si Chunky dijo "Task finished" en ESTE arranque.
+  if [ "$st" = 0 ] && ! grep -q 'Task finished' logs/latest.log 2>/dev/null; then
+    st=1
+    err "Chunky no termino (el servidor no arranco o se detuvo antes): no se registra. Vuelve a ejecutar la misma pre-generacion;"
+    echo "  Chunky salta lo ya generado."
+  fi
   if [ "$st" = 0 ]; then
     pregen_registrar pregenerado "$PREGEN_R"
     ok "Pre-generacion terminada y registrada ($PREGEN_FILE y $PREGEN_MODS)."
