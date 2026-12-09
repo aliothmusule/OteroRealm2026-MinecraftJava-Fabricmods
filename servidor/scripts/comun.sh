@@ -36,6 +36,14 @@ buscar_python(){ # deja en PY el comando de Python 3 (python, python3 o py)
 # Candado "modo servidor" (monitor/modo-servidor.json, lo escriben el panel y MODO-SERVIDOR.bat)
 modo_servidor_activo(){ grep -Eq '"activo": *true' "$RAIZ/monitor/modo-servidor.json" 2>/dev/null; }
 
+# Aviso sonoro en la PC (scripts/sonidos/<nombre>.wav) con SONIDOS=true. La tarea "Otero Realm\Sonido" lo reproduce en la sesión
+# abierta de Windows, así suena aunque el servidor corra sin sesión; si no existe, se reproduce directo (sesión actual).
+sonido(){
+  es_windows && [ "${SONIDOS:-true}" = true ] || return 0
+  schtasks //run //tn "\Otero Realm\Sonido" >/dev/null 2>&1 && return 0
+  (pythonw scripts/sonido.py "${1:-encendiendo}" >/dev/null 2>&1 &)
+}
+
 es_windows(){ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) return 0;; *) return 1;; esac; }
 
 # Windows: desactiva QuickEdit en ESTA ventana de consola mientras corre el script (un clic dentro congelaria el servidor

@@ -234,6 +234,7 @@ if [ "$PREGEN" = 1 ]; then
   exit "$st"
 fi
 
+sonido encendiendo     # aviso en la PC: el servidor está encendiendo
 while true; do
   lanzar; code=$?
   if [ -f .reiniciar ]; then rm -f .reiniciar; info "Reiniciando por orden del panel..."; sleep 3; continue; fi
