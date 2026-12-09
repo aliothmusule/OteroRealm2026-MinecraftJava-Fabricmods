@@ -183,3 +183,12 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * El panel pide a Windows que no se duerma mientras el servidor está encendido o arrancando (`SetThreadExecutionState`).
 * Prueba: `probar_energia.py` (32 comprobaciones).
 
+## Respaldos en Google Drive (2026-12-09)
+* **Copia en la nube con rclone** (`servidor/_rclone/`, ignorado por git): después de cada respaldo se sube el archivo nuevo a
+  `OteroRealm2026/respaldos` en Google Drive y el índice. En la nube se conservan cadenas enteras (`nube_dias`, 30 por defecto, y `nube_max_gb`);
+  nunca se borra la última. Si falla (sin internet), se reintenta en el siguiente respaldo; no se suben cadenas que de todos modos se borrarían.
+  En horario de juego la subida va limitada a 1.5 MB/s y el modo servidor no duerme la PC mientras hay una subida en curso.
+* Permiso mínimo de Drive (`scope=drive.file`): rclone solo ve los archivos que él sube. Se revoca en myaccount.google.com/permissions.
+* Panel → Respaldos → tarjeta *Copia en Google Drive* (activar, días, tope, *Subir ahora*). API: `POST /api/respaldos {"accion": "nube"}`.
+* Prueba: `python herramientas/probar_nube.py` (8 comprobaciones, rclone simulado).
+

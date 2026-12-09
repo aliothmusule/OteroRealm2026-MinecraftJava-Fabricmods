@@ -33,6 +33,9 @@ CONFIG_BASE = {
     'conservar_dias': 14,
     'max_gb': 10.0,
     'espera_max_min': 120,        # cuanto esperar a que baje el lag antes de forzar
+    'nube': False,                # copia en Google Drive con rclone (servidor/_rclone)
+    'nube_dias': 30,              # días que se conservan en la nube (cadenas enteras)
+    'nube_max_gb': 200.0,         # tope de espacio en la nube
 }
 
 
@@ -206,6 +209,79 @@ def listar(raiz):
     return _leer(os.path.join(raiz, 'respaldos', 'indice.json'), [])
 
 
+# ======================= copia en la nube (rclone -> Google Drive) =======================
+# rclone vive en servidor/_rclone/ (rclone.exe + rclone.conf con el permiso de Drive; ignorado por git). Se sube cada respaldo nuevo a
+# REMOTO, se lleva la cuenta en respaldos/nube.json y en la nube se conservan cadenas enteras (nube_dias y nube_max_gb).
+REMOTO = 'gdrive:OteroRealm2026/respaldos'
+LIMITE_JUEGO = '18:30,1.5M 02:30,off'   # velocidad de subida: 1.5 MB/s en horario de juego, sin límite el resto
+
+
+def _rclone(raiz):
+    exe = os.path.join(raiz, '_rclone', 'rclone.exe' if os.name == 'nt' else 'rclone')
+    conf = os.path.join(raiz, '_rclone', 'rclone.conf')
+    return (exe, conf) if os.path.isfile(exe) and os.path.isfile(conf) and '[gdrive]' in open(conf, encoding='utf-8', errors='replace').read() else None
+
+
+def _correr_rclone(raiz, args, timeout=6 * 3600):
+    exe, conf = _rclone(raiz)
+    kw = dict(capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
+    if os.name == 'nt':
+        kw['creationflags'] = 0x08000000 | 0x00004000          # sin ventana + prioridad "por debajo de lo normal"
+    return subprocess.run([exe, '--config', conf, '--retries', '3', '--low-level-retries', '10'] + args, **kw)
+
+
+def sincronizar_nube(raiz, cfg):
+    """Sube los respaldos que falten y poda la nube. Devuelve un texto con el resultado."""
+    dest = os.path.join(raiz, 'respaldos')
+    nube_path = os.path.join(dest, 'nube.json')
+    subidos = _leer(nube_path, {})
+    nuevos = errores = 0
+    idx = sorted(listar(raiz), key=lambda r: r['ts'])
+    lim = time.time() - cfg['nube_dias'] * 86400
+    fin_cadena = {}
+    for r in idx:
+        fin_cadena[r['base']] = max(fin_cadena.get(r['base'], 0), r['ts'])
+    ultima = idx[-1]['base'] if idx else None
+    for r in idx:
+        if r['archivo'] in subidos or not os.path.isfile(os.path.join(dest, r['archivo'])):
+            continue
+        if fin_cadena[r['base']] < lim and r['base'] != ultima:
+            continue                                               # ya es más vieja que nube_dias: se borraría enseguida
+        p = _correr_rclone(raiz, ['copyto', os.path.join(dest, r['archivo']), '%s/%s' % (REMOTO, r['archivo']),
+                                  '--bwlimit', LIMITE_JUEGO, '--transfers', '1', '--drive-chunk-size', '64M'])
+        if p.returncode != 0:
+            errores += 1
+            break                                                  # sin internet o sin permiso: se reintenta la próxima vez
+        subidos[r['archivo']] = dict(ts=r['ts'], base=r['base'], bytes=r['bytes'], tipo=r['tipo'], subido=int(time.time()))
+        _guardar(nube_path, subidos)
+        nuevos += 1
+    if not errores:
+        _correr_rclone(raiz, ['copyto', os.path.join(dest, 'indice.json'), REMOTO + '/indice.json'], timeout=300)
+    # poda: cadenas enteras más viejas que nube_dias y, si se pasa del tope, las más antiguas. Nunca la última cadena.
+    cadenas = {}
+    for nombre, m in subidos.items():
+        cadenas.setdefault(m['base'], []).append((nombre, m))
+    orden = sorted(cadenas.values(), key=lambda c: min(m['ts'] for _, m in c))
+    lim = time.time() - cfg['nube_dias'] * 86400
+    borrar = [c for c in orden[:-1] if max(m['ts'] for _, m in c) < lim]
+    resto = [c for c in orden if c not in borrar]
+    tam = lambda c: sum(m['bytes'] for _, m in c)
+    while len(resto) > 1 and sum(tam(c) for c in resto) > cfg['nube_max_gb'] * 1024 ** 3:
+        borrar.append(resto.pop(0))
+    podados = 0
+    for c in borrar:
+        for nombre, _ in c:
+            if _correr_rclone(raiz, ['deletefile', '%s/%s' % (REMOTO, nombre)], timeout=300).returncode == 0:
+                subidos.pop(nombre, None)
+                podados += 1
+    _guardar(nube_path, subidos)
+    total = sum(m['bytes'] for m in subidos.values())
+    txt = '%d subido(s)%s, %d archivo(s) en Drive (%.1f GB)%s' % (
+        nuevos, ', ERROR al subir (se reintenta en el siguiente respaldo)' if errores else '', len(subidos), total / 1024 ** 3,
+        ', %d borrado(s) por antigüedad' % podados if podados else '')
+    return txt, subidos
+
+
 def restaurar(raiz, rid, destino):
     """Reconstruye el mundo tal como estaba en el punto rid dentro de una carpeta NUEVA."""
     dest = os.path.join(raiz, 'respaldos')
@@ -247,6 +323,9 @@ class Respaldos:
         self.est = dict(ultimo=st.get('ultimo'), actividad_min=st.get('actividad_min', 0.0), se_vacio=None, pospuesto_desde=None)
         self.ocupado = False
         self.ult_resultado = ''
+        self.subiendo = False         # copia a la nube en curso (el modo servidor no duerme la PC mientras tanto)
+        self.nube_resultado = ''
+        self.nube_ultimo = None
         self.prev_jug = 0
         self.prev_t = None
         self.cache_cambios = (0.0, False)
@@ -270,7 +349,10 @@ class Respaldos:
             for k, (a, b) in lim.items():
                 if k in nuevo:
                     self.cfg[k] = max(a, min(b, type(CONFIG_BASE[k])(float(nuevo[k]))))
-            for k in ('auto', 'al_vaciarse'):
+            for k, (a, b) in dict(nube_dias=(1, 3650), nube_max_gb=(1, 100000)).items():
+                if k in nuevo:
+                    self.cfg[k] = max(a, min(b, float(nuevo[k]) if k == 'nube_max_gb' else int(float(nuevo[k]))))
+            for k in ('auto', 'al_vaciarse', 'nube'):
                 if k in nuevo:
                     self.cfg[k] = bool(nuevo[k])
             self._guardar()
@@ -349,6 +431,8 @@ class Respaldos:
                 self._guardar()
             self.ult_resultado = 'OK %s: %d archivos, %.1f MB (%s)' % (reg['tipo'], reg['archivos'], reg['bytes'] / 1048576, motivo)
             self.c['auditar']('respaldo ' + self.ult_resultado)
+            if self.cfg.get('nube'):
+                self.subir_nube()
         except Exception as e:
             self.ult_resultado = 'ERROR: %s' % e
             self.c['auditar']('respaldo ' + self.ult_resultado)
@@ -359,6 +443,33 @@ class Respaldos:
                 except Exception:
                     pass
             self.ocupado = False
+
+    def subir_nube(self):
+        """Sube a Google Drive lo que falte, en segundo plano. Devuelve un texto para el panel."""
+        if not _rclone(self.raiz):
+            return 'Falta configurar rclone con Google Drive (servidor/_rclone).'
+        with self.lock:
+            if self.subiendo:
+                return 'Ya hay una subida en curso'
+            self.subiendo = True
+
+        def trabajo_nube():
+            try:
+                self.nube_resultado, _ = sincronizar_nube(self.raiz, self.cfg)
+                self.nube_ultimo = time.time()
+                self.c['auditar']('nube: ' + self.nube_resultado)
+            except Exception as e:
+                self.nube_resultado = 'ERROR: %s' % e
+                self.c['auditar']('nube: ' + self.nube_resultado)
+            finally:
+                self.subiendo = False
+        threading.Thread(target=trabajo_nube, daemon=True).start()
+        return 'Subiendo a Google Drive en segundo plano (prioridad baja).'
+
+    def nube_info(self):
+        subidos = _leer(os.path.join(self.raiz, 'respaldos', 'nube.json'), {})
+        return dict(activa=bool(self.cfg.get('nube')), disponible=bool(_rclone(self.raiz)), subiendo=self.subiendo, resultado=self.nube_resultado,
+                    ultimo=self.nube_ultimo, archivos=len(subidos), bytes=sum(m['bytes'] for m in subidos.values()), destino=REMOTO.replace('gdrive:', 'Google Drive: '))
 
     def restaurar(self, rid):
         destino = os.path.join(self.raiz, 'respaldos', 'restaurado_' + rid)
@@ -376,7 +487,7 @@ class Respaldos:
             libre = shutil.disk_usage(self.raiz).free / 1024 ** 3
         except OSError:
             libre = None
-        return dict(cfg=self.cfg, ultimo=est.get('ultimo'), actividad_min=round(est['actividad_min'], 1), razon=est.get('razon', ''),
+        return dict(cfg=self.cfg, nube=self.nube_info(), ultimo=est.get('ultimo'), actividad_min=round(est['actividad_min'], 1), razon=est.get('razon', ''),
                     ocupado=self.ocupado, resultado=self.ult_resultado, bytes=tam, libre_gb=round(libre, 1) if libre is not None else None,
                     puntos=[dict(r, ts_iso=dt.datetime.fromtimestamp(r['ts']).isoformat(timespec='seconds')) for r in reversed(idx)][:60])
 

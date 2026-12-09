@@ -9,6 +9,7 @@ servidor/usercache.json
 servidor/banned-*.json
 servidor/config/voicechat/voicechat-server.properties
 servidor/_playit/
+servidor/_rclone/
 **/playit.toml
 .env
 *.key

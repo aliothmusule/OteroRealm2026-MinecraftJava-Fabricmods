@@ -645,7 +645,7 @@ def iniciar_supervisor():
                                   bash=bash_exe, auditar=lambda t: auditar('control', t), python=python_exe(),
                                   respaldo=lambda: RESP.ahora('antes de cerrar', espera=True), db=DB))
     atexit.register(SUP.apagar_todo)
-    ENE = energia.Energia(dict(raiz=RAIZ, arriba=arriba, java_vivo=java_vivo, respaldando=lambda: bool(RESP.ocupado),
+    ENE = energia.Energia(dict(raiz=RAIZ, arriba=arriba, java_vivo=java_vivo, respaldando=lambda: bool(RESP.ocupado or RESP.subiendo),
                                auditar=lambda t: auditar('energia', t), evento=lambda n, t: DB.evento(n, t)))
 
 
@@ -832,6 +832,7 @@ class H(BaseHTTPRequestHandler):
                 auditar('respaldos', json.dumps(d, ensure_ascii=False)[:200])
                 if a == 'ahora':      return self._json(dict(ok=True, salida=RESP.ahora('manual (panel)')))
                 if a == 'completo':   return self._json(dict(ok=True, salida=RESP.ahora('completo manual', completo=True)))
+                if a == 'nube':       return self._json(dict(ok=True, salida=RESP.subir_nube()))
                 if a == 'config':     return self._json(dict(ok=True, cfg=RESP.set_cfg(d.get('cfg', {})), salida='Reglas de respaldo guardadas'))
                 if a == 'restaurar':
                     rid = re.sub(r'[^0-9A-Za-z_]', '', str(d.get('id', '')))
