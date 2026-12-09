@@ -99,15 +99,22 @@ if [ "$ACEPTO_EULA" != "true" ]; then err "Pon ACEPTO_EULA=true en config.env (h
 echo "eula=true" > eula.txt
 [ -f fabric-server-launch.jar ] || { err "Falta fabric-server-launch.jar (corre instalar.sh)"; exit 1; }
 
+# modo dedicado (Windows): cierra las apps de fondo de CERRAR_APPS antes de arrancar
+if es_windows && [ "${MODO_DEDICADO:-false}" = true ]; then
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/modo-dedicado.ps1 -Apps 2>/dev/null
+fi
 escribir_propiedades
 preparar_voz
 preparar_jugadores
 
+# Flags de G1 de Aikar: con 12 GB o mas de heap usa los valores para heaps grandes (mas generacion joven, regiones de 16M).
+RAM_GB="${RAM_MAX%[GgMm]}"; case "$RAM_MAX" in *[Mm]) RAM_GB=$((RAM_GB / 1024));; esac
+if [ "${RAM_GB:-0}" -ge 12 ] 2>/dev/null; then G1=(-XX:G1NewSizePercent=40 -XX:G1MaxNewSizePercent=50 -XX:G1HeapRegionSize=16M -XX:G1ReservePercent=15 -XX:InitiatingHeapOccupancyPercent=20)
+else G1=(-XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:InitiatingHeapOccupancyPercent=15); fi
 JVM=(-Xms"$RAM_MIN" -Xmx"$RAM_MAX" -Dfile.encoding=UTF-8
   -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions
-  -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M
-  -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4
-  -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90
+  -XX:+DisableExplicitGC "${G1[@]}" -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4
+  -XX:G1MixedGCLiveThresholdPercent=90
   -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1)
 
 info "RAM: min $RAM_MIN / max $RAM_MAX | puerto $PUERTO (TCP) + voz $PUERTO_VOZ (UDP) | online-mode=$ONLINE_MODE | whitelist=$WHITELIST"
@@ -175,6 +182,10 @@ lanzar(){
   exec 3<&0     # java va en segundo plano; se le pasa la entrada de la consola (o del pipe de --pregen) por el fd 3
   "$JAVA" "${JVM[@]}" -jar fabric-server-launch.jar nogui <&3 &
   local pid=$! c
+  # modo dedicado (Windows): java con mas prioridad que las apps de fondo
+  if es_windows && [ "${MODO_DEDICADO:-false}" = true ] && [ -r "/proc/$pid/winpid" ]; then
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/modo-dedicado.ps1 -Prioridad "$(cat "/proc/$pid/winpid")" 2>/dev/null &
+  fi
   vigilar_apagado "$pid" &
   local vig=$!
   wait "$pid"; c=$?
