@@ -5,6 +5,9 @@ Tablas:
   eventos    avisos del monitor (lag, caídas…)
   auditoria  todo lo que se hace desde el panel (quién/qué/cuándo)
   ajustes    configuración que administra el panel (horario, estado de energía, respaldos) en JSON
+  jugador_muestras  una fila por jugador conectado en cada medición: activo/inactivo, posición y dimensión (actividad.py)
+  jugador_eventos   entradas, salidas, muertes, logros y cambios activo/inactivo de cada jugador (se conservan siempre)
+  jugador_dias      resumen diario por jugador (minutos, sesiones, estadísticas del mundo); se conserva siempre
 
 Quedan como archivos, a propósito, los que leen otros programas: config.env (bash/.bat, modo consola sin Python),
 whitelist.json y ops.json (los lee Minecraft) y cerrado.txt (lo lee el mini-servidor en Rust).
@@ -17,6 +20,7 @@ import threading
 import time
 
 RETENCION_DIAS = 30
+RETENCION_JUGADORES_DIAS = 180
 RANGOS = {'1h': 3600, '6h': 6 * 3600, '24h': 86400, '7d': 7 * 86400, '30d': 30 * 86400}
 
 _ESQUEMA = """
@@ -41,6 +45,27 @@ CREATE TABLE IF NOT EXISTS auditoria (
 );
 CREATE TABLE IF NOT EXISTS ajustes (
     clave TEXT PRIMARY KEY, valor TEXT NOT NULL, ts INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS jugador_muestras (
+    ts      INTEGER NOT NULL,
+    jugador TEXT NOT NULL,
+    seg     INTEGER NOT NULL,            -- segundos que representa la fila (intervalo de medición)
+    activo  INTEGER NOT NULL,            -- 1 = se movió/habló en los últimos AFK_MINUTOS
+    x REAL, y REAL, z REAL, dim TEXT,
+    PRIMARY KEY (ts, jugador)
+);
+CREATE INDEX IF NOT EXISTS jm_jugador ON jugador_muestras (jugador, ts);
+CREATE TABLE IF NOT EXISTS jugador_eventos (
+    ts INTEGER NOT NULL, jugador TEXT NOT NULL, tipo TEXT NOT NULL, detalle TEXT NOT NULL DEFAULT '',
+    UNIQUE (ts, jugador, tipo, detalle)
+);
+CREATE INDEX IF NOT EXISTS je_ts ON jugador_eventos (ts);
+CREATE TABLE IF NOT EXISTS jugador_dias (
+    dia TEXT NOT NULL, jugador TEXT NOT NULL,   -- dia AAAA-MM-DD (hora local)
+    online_min REAL, activo_min REAL, sesiones INTEGER, muertes INTEGER, logros INTEGER,
+    primera INTEGER, ultima INTEGER,            -- primera y última medición del día (ts)
+    stats TEXT,                                 -- JSON: estadísticas acumuladas del mundo al cierre del día
+    PRIMARY KEY (dia, jugador)
 );
 """
 
@@ -167,6 +192,8 @@ class Datos:
         with self.lock:
             for t in ('muestras', 'eventos', 'auditoria'):
                 self.con.execute('DELETE FROM %s WHERE ts < ?' % t, (lim,))
+            # el detalle por medición de cada jugador dura más; jugador_eventos y jugador_dias no se borran nunca
+            self.con.execute('DELETE FROM jugador_muestras WHERE ts < ?', (int(time.time() - RETENCION_JUGADORES_DIAS * 86400),))
             self.con.commit()
             self.con.execute('PRAGMA wal_checkpoint(TRUNCATE)')
 

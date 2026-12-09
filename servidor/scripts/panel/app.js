@@ -483,16 +483,127 @@ async function conexion() {
     + '<div class="row"><button class="btn soft" data-a="direcciones">Ver direcciones para compartir</button></div>';
 }
 
+/* ---------- Actividad de jugadores (datos de SQLite: /api/actividad y /api/actividad/historial) ---------- */
+const isoDe = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const hoyISO = () => isoDe(new Date());
+const isoMas = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDe(d); };
+const fmtDiaLargo = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+const fmtHora = ts => new Date(ts * 1000).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+function fmtMin(m) { m = Math.round(m || 0); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + pad(m % 60) + ' min' : ''); }
+const fmtNum = v => v == null ? '—' : Number(v).toLocaleString('es-MX');
+const DIM = { 'minecraft:overworld': 'Superficie', 'minecraft:the_nether': 'Nether', 'minecraft:the_end': 'End' };
+const dimNom = d => DIM[d] || (d ? d.split(':').pop().replace(/_/g, ' ') : '—');
+const EVT = { entra: ['ENTRÓ', 'Entró al servidor'], sale: ['SALIÓ', 'Salió'], muerte: ['MURIÓ', ''], logro: ['LOGRO', 'Logro: '], inactivo: ['AFK', 'Quedó inactivo'], activo: ['VOLVIÓ', 'Volvió a estar activo'] };
+function textoEvento(e) {
+  const t = (EVT[e.tipo] || ['', e.tipo])[1];
+  if (e.tipo === 'muerte') return e.detalle; if (e.tipo === 'logro') return t + e.detalle;
+  return e.tipo === 'sale' && e.detalle ? t + ' (' + e.detalle + ')' : t;
+}
+const posicionar = root => $$('[data-l],[data-h]', root).forEach(e => {
+  if (e.dataset.l) e.style.left = e.dataset.l + '%'; if (e.dataset.w) e.style.width = e.dataset.w + '%'; if (e.dataset.h) e.style.height = e.dataset.h + '%';
+});
+S.acDia = null; S.acRango = 30; S.acHist = null; S.acT = 0; S.acRefT = 0;
+
+function pintarGantt(d) {
+  const span = d.hasta - d.desde, P = t => +Math.max(0, Math.min(100, (t - d.desde) / span * 100)).toFixed(3);
+  const hoy = d.dia === hoyISO(), ahora = Date.now() / 1000;
+  const eje = Array.from({ length: 9 }, (_, i) => `<span data-l="${i * 12.5}">${pad(i * 3)}:00</span>`).join('');
+  const jug = d.jugadores.filter(j => j.tramos.length || j.eventos.length);
+  const filas = jug.map(j => {
+    const pct = j.online_min ? Math.round(100 * j.activo_min / j.online_min) : 0, ah = d.ahora[j.nombre];
+    const segs = j.tramos.map(([a, b, act]) => `<i class="g-seg ${act ? 'act' : 'afk'}" data-l="${P(a)}" data-w="${(P(b) - P(a)).toFixed(3)}" title="${act ? 'Activo' : 'Inactivo'} ${fmtHora(a)}–${fmtHora(b)} (${fmtMin((b - a) / 60)})"></i>`).join('');
+    const mks = j.eventos.filter(e => e.tipo === 'muerte' || e.tipo === 'logro').map(e => `<b class="g-mk ${e.tipo}" data-l="${P(e.ts)}" title="${fmtHora(e.ts)} · ${esc(textoEvento(e))}"></b>`).join('');
+    const u = j.ultima, donde = u ? `Última posición: ${dimNom(u.dim)}${u.x == null ? '' : ' ' + Math.round(u.x) + ', ' + Math.round(u.y) + ', ' + Math.round(u.z)} (${fmtHora(u.ts)})` : '';
+    const estado = ah ? ` <small class="${ah.activo ? 'st-on' : 'st-afk'}" title="${ah.activo ? 'En línea' : 'En línea, inactivo'}">●</small>` : '';
+    return `<div class="g-row"><div class="g-who" title="${esc(donde)}"><div class="avatar sm">${esc(j.nombre[0].toUpperCase())}</div><div><b>${esc(j.nombre)}${estado}</b>`
+      + `<small>${fmtMin(j.online_min)} · ${pct} % activo${j.sesiones > 1 ? ' · ' + j.sesiones + ' sesiones' : ''}</small></div></div>`
+      + `<div class="g-track">${segs}${mks}${hoy ? `<i class="g-now" data-l="${P(ahora)}"></i>` : ''}</div></div>`;
+  });
+  const g = $('#acGantt');
+  g.innerHTML = filas.length ? `<div class="g-row g-head"><div class="g-who"></div><div class="g-track g-axis">${eje}</div></div>` + filas.join('')
+    : `<p class="muted">Nadie jugó este día${hoy ? ' todavía' : ''}. El panel registra a cada jugador mientras el panel está abierto.</p>`;
+  posicionar(g);
+  const total = jug.reduce((a, j) => a + j.online_min, 0);
+  $('#acSub').textContent = `${fmtDiaLargo(d.dia)} · ${jug.length} jugador(es) · ${fmtMin(total)} conectados en total · inactivo = ${d.afk_min} min sin moverse ni escribir`;
+  $('#acFeed').innerHTML = d.eventos.slice().reverse().map(e => `<li><time>${fmtHora(e.ts)}</time><span class="tag ${esc(e.tipo)}">${esc((EVT[e.tipo] || [e.tipo])[0])}</span><span><b>${esc(e.jugador)}</b> · ${esc(textoEvento(e))}</span></li>`).join('')
+    || '<li><span></span><span></span><span class="muted">Sin eventos este día.</span></li>';
+  $('#acFeedInfo').textContent = d.eventos.length ? d.eventos.length + ' evento(s)' : '';
+}
+
+const nivelHeat = m => !m ? '' : m < 30 ? 'h1' : m < 90 ? 'h2' : m < 180 ? 'h3' : 'h4';
+function pintarHist(h) {
+  const dias = h.dias, n = dias.length, paso = n <= 7 ? 1 : n <= 30 ? 5 : 15;
+  const etiqueta = (dia, i) => (i % paso === 0 || i === n - 1) ? new Date(dia + 'T12:00:00').toLocaleDateString('es-MX', n <= 7 ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short' }) : '';
+  const tot = dias.map(dia => {
+    let a = 0, f = 0, k = 0;
+    h.jugadores.forEach(j => { const p = j.por_dia[dia]; if (p && p.min) { a += p.activo || 0; f += p.min - (p.activo || 0); k++; } });
+    return { dia, a, f, k };
+  });
+  const max = Math.max(60, ...tot.map(t => t.a + t.f));
+  $('#acBars').innerHTML = tot.map(t => `<button type="button" class="b${t.dia === S.acDia ? ' sel' : ''}" data-dia="${t.dia}" title="${esc(fmtDiaLargo(t.dia))}: ${t.k} jugador(es) · ${fmtMin(t.a)} activos · ${fmtMin(t.f)} inactivos">`
+    + `<i class="f" data-h="${(t.f / max * 100).toFixed(2)}"></i><i class="a" data-h="${(t.a / max * 100).toFixed(2)}"></i></button>`).join('');
+  $('#acBarsX').innerHTML = dias.map((d, i) => `<span>${etiqueta(d, i)}</span>`).join('');
+  posicionar($('#acBars'));
+  const enRango = h.jugadores.map(j => ({ j, min: dias.reduce((a, d) => a + ((j.por_dia[d] || {}).min || 0), 0) })).filter(x => x.min > 0).sort((a, b) => b.min - a.min);
+  const heat = $('#acHeat');
+  heat.style.gridTemplateColumns = `minmax(90px, 160px) repeat(${n}, minmax(${n > 30 ? 6 : 10}px, 1fr))`;
+  heat.innerHTML = enRango.length ? '<span></span>' + dias.map((d, i) => `<span class="hd">${i % paso === 0 || i === n - 1 ? new Date(d + 'T12:00:00').getDate() : ''}</span>`).join('')
+    + enRango.map(({ j }) => `<span class="hn" title="${esc(j.nombre)}">${esc(j.nombre)}</span>` + dias.map(d => {
+      const p = j.por_dia[d] || {};
+      return `<button type="button" class="hc ${nivelHeat(p.min)}${d === S.acDia ? ' sel' : ''}" data-dia="${d}" title="${esc(j.nombre)} · ${esc(fmtDiaLargo(d))}: ${p.min ? fmtMin(p.min) + ' (' + fmtMin(p.activo) + ' activo)' + (p.muertes ? ' · ' + p.muertes + ' muerte(s)' : '') + (p.logros ? ' · ' + p.logros + ' logro(s)' : '') : 'no jugó'}"></button>`;
+    }).join('')).join('')
+    : '<p class="muted">Todavía no hay actividad registrada en este rango.</p>';
+  const totRango = tot.reduce((a, t) => a + t.a + t.f, 0), diasCon = tot.filter(t => t.k).length;
+  $('#acHistSub').textContent = `${fmtMin(totRango)} jugados entre todos en ${diasCon} de ${n} días · ${enRango.length} jugador(es) distintos`;
+  pintarTabla(h, dias);
+}
+
+function pintarTabla(h, dias) {
+  const filas = h.jugadores.map(j => {
+    const r = { dias: 0, min: 0, act: 0, ses: 0, mu: 0, lo: 0 };
+    dias.forEach(d => { const p = j.por_dia[d]; if (!p) return; if (p.min) r.dias++; r.min += p.min || 0; r.act += p.activo || 0; r.ses += p.sesiones || 0; r.mu += p.muertes || 0; r.lo += p.logros || 0; });
+    const ah = h.ahora[j.nombre], st = j.stats || {};
+    const estado = ah ? `<small class="${ah.activo ? 'st-on' : 'st-afk'}">En línea · ${ah.activo ? 'activo' : 'inactivo ' + fmtDur(ah.quieto_s)}</small>` : `<small>Visto ${hace(j.ultima_vez)}</small>`;
+    return `<tr><td><div class="who"><div class="avatar sm">${esc(j.nombre[0].toUpperCase())}</div><div><b>${esc(j.nombre)}</b>${estado}</div></div></td>`
+      + `<td class="grp">${r.dias}</td><td>${fmtMin(r.min)}</td><td>${r.min ? Math.round(100 * r.act / r.min) + ' %' : '—'}</td><td>${r.ses}</td><td>${r.mu}</td><td>${r.lo}</td>`
+      + `<td class="grp">${fmtMin(j.total_min)}</td><td>${j.dias_jugados}</td>`
+      + `<td class="grp">${st.horas == null ? '—' : st.horas.toFixed(1) + ' h'}</td><td>${st.km == null ? '—' : st.km.toFixed(1)}</td><td>${fmtNum(st.minados)}</td><td>${fmtNum(st.mobs)}</td><td>${fmtNum(st.crafteados)}</td></tr>`;
+  });
+  $('#acTabla').innerHTML = filas.length ? `<thead><tr><th>Jugador</th><th class="grp">Días</th><th>Conectado</th><th>Activo</th><th>Sesiones</th><th>Muertes</th><th>Logros</th>`
+    + `<th class="grp">Total histórico</th><th>Días totales</th><th class="grp">Horas en el mundo</th><th>Km recorridos</th><th>Bloques minados</th><th>Mobs</th><th>Crafteos</th></tr></thead><tbody>${filas.join('')}</tbody>`
+    : '<tbody><tr><td class="muted">Aún no hay jugadores registrados.</td></tr></tbody>';
+  $('#acTablaInfo').textContent = `columnas 2–7: últimos ${dias.length} días`;
+}
+
+async function actividad(forzar) {
+  if (!S.acDia) S.acDia = hoyISO();
+  const hoy = hoyISO(); $('#acDia').value = S.acDia; $('#acDia').max = hoy; $('#acNext').disabled = S.acDia >= hoy;
+  S.acRefT = Date.now();
+  const [d, h] = await Promise.all([api('/api/actividad?dia=' + S.acDia),
+    (forzar || !S.acHist || Date.now() - S.acT > 60000) ? api('/api/actividad/historial?dias=' + S.acRango) : null]);
+  if (h && h.dias) { S.acHist = h; S.acT = Date.now(); }
+  if (d && d.jugadores) pintarGantt(d);
+  if (S.acHist) pintarHist(S.acHist);
+}
+function irDia(dia) { S.acDia = dia > hoyISO() ? hoyISO() : dia; actividad(); }
+$('#acPrev').onclick = () => irDia(isoMas(S.acDia || hoyISO(), -1));
+$('#acNext').onclick = () => irDia(isoMas(S.acDia || hoyISO(), 1));
+$('#acHoy').onclick = () => irDia(hoyISO());
+$('#acDia').addEventListener('change', e => { if (e.target.value) irDia(e.target.value); });
+$('#acRango').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.acRango = +b.dataset.d; $$('#acRango button').forEach(x => x.classList.toggle('on', x === b)); actividad(true); });
+$('#v-actividad').addEventListener('click', e => { const b = e.target.closest('[data-dia]'); if (!b) return; irDia(b.dataset.dia); $('#v-actividad').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
 /* ---------- carga por vista y bucle ---------- */
 function cargarVista() {
   if (S.api) { renderInicio(S.api); }
-  if (S.view === 'jugadores') jugadores(); else if (S.view === 'servidor') cargarLog(); else if (S.view === 'respaldos') respaldos(); else if (S.view === 'conexion') conexion(); else if (S.view === 'programacion' && !S.hor) cargarHorario();
+  if (S.view === 'jugadores') jugadores(); else if (S.view === 'actividad') actividad(); else if (S.view === 'servidor') cargarLog(); else if (S.view === 'respaldos') respaldos(); else if (S.view === 'conexion') conexion(); else if (S.view === 'programacion' && !S.hor) cargarHorario();
 }
 async function tick() {
   if (document.visibilityState !== 'visible') return;
   const d = await api('/api'); if (!d || !d.control) { $('#statusChip').dataset.tone = 'bad'; $('#statusText').textContent = 'Panel sin conexión'; return; }
   d.conexion = S.cx || (S.cx = await api('/api/conexion')); S.api = d;
   renderTop(d); renderBanner(d); if (S.view === 'inicio') renderInicio(d); else if (S.view === 'respaldos') respaldos(); else if (S.view === 'jugadores') jugadores();
+  else if (S.view === 'actividad' && Date.now() - S.acRefT > 15000) actividad();
 }
 setInterval(() => {   // el contador del banner corre cada segundo sin consultar al servidor
   const c = S.api && S.api.control; if (!c || !c.cuenta) return; c.cuenta.restante = Math.max(0, c.cuenta.restante - 1);
@@ -504,7 +615,7 @@ setInterval(tick, 5000); document.addEventListener('visibilitychange', tick); ad
 const ACC = [
   ['Encender el servidor', 'energía', () => accionPoder('iniciar')], ['Apagar…', 'energía', () => accionPoder('apagar')], ['Reiniciar…', 'energía', () => accionPoder('reiniciar')],
   ['Cerrar por unas horas / días…', 'energía', () => accionPoder('cerrar')], ['Cancelar cuenta atrás', 'energía', () => accionPoder('cancelar')],
-  ['Ir a Inicio', 'ir', () => ir('inicio')], ['Ir a Jugadores', 'ir', () => ir('jugadores')], ['Ir a Servidor (consola y mundo)', 'ir', () => ir('servidor')], ['Ir a Respaldos', 'ir', () => ir('respaldos')], ['Ir a Horario', 'ir', () => ir('programacion')],
+  ['Ir a Inicio', 'ir', () => ir('inicio')], ['Ir a Jugadores', 'ir', () => ir('jugadores')], ['Ir a Actividad (línea del tiempo de jugadores)', 'ir', () => ir('actividad')], ['Ir a Servidor (consola y mundo)', 'ir', () => ir('servidor')], ['Ir a Respaldos', 'ir', () => ir('respaldos')], ['Ir a Horario', 'ir', () => ir('programacion')],
   ['Ir a Conexión', 'ir', () => ir('conexion')],
   ['Poner de día', 'mundo', () => accion('dia')], ['Poner de noche', 'mundo', () => accion('noche')], ['Despejar clima', 'mundo', () => accion('despejado')],
   ['Guardar mundo', 'mundo', () => accion('guardar')], ['Respaldar ahora', 'respaldos', () => accion('respaldo')], ['Crear / actualizar equipo de amigos', 'jugadores', () => accion('equipo_crear')],
@@ -526,6 +637,6 @@ $('#palInput').addEventListener('keydown', e => {
 $('#palList').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) palEjecutar(+li.dataset.i); });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palAbrir(); } });
 
-ir((location.hash || '#inicio').slice(1).replace(/[^a-z]/g, '') in { inicio: 1, jugadores: 1, servidor: 1, respaldos: 1, programacion: 1, conexion: 1 } ? (location.hash || '#inicio').slice(1) : 'inicio');
+ir((location.hash || '#inicio').slice(1).replace(/[^a-z]/g, '') in { inicio: 1, jugadores: 1, actividad: 1, servidor: 1, respaldos: 1, programacion: 1, conexion: 1 } ? (location.hash || '#inicio').slice(1) : 'inicio');
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v && v !== S.view && $('#v-' + v)) ir(v); });
 tick();

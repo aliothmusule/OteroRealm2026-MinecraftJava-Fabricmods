@@ -133,3 +133,24 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * **Pruebas:** `python herramientas/probar_datos.py` (16 comprobaciones) y `probar_panel.py` (ahora 40, con la API de métricas y la migración).
 * **`servidor/probar-laptop.sh`:** misma prueba que `PROBAR-LAPTOP.bat`, para Linux o Git Bash; mide con `awk`, toma el mejor de 3 intentos y recomienda `config.env`.
 
+## Registro de actividad de jugadores, UPnP según el servidor y modo dedicado (2026-12-08)
+* **Sección Actividad del panel** (`servidor/scripts/actividad.py`, tablas `jugador_muestras`, `jugador_eventos` y `jugador_dias` de `otero.db`):
+  en cada medición (15 s) se guarda, por jugador conectado, si está **activo o inactivo** (sin moverse, girar la cámara ni escribir durante `AFK_MINUTOS`, 5 por defecto),
+  su posición y dimensión. Del registro del servidor se toman entradas, salidas (con el motivo), muertes y logros; el chat solo cuenta como actividad (no se guarda el texto).
+  Al pasar a inactivo se corrigen hacia atrás las mediciones desde el último movimiento, así el tiempo inactivo es exacto.
+  Resumen diario por jugador con las estadísticas del mundo (`<mundo>/stats/<uuid>.json`: horas, km, bloques minados, mobs, crafteos).
+  Vista: línea del tiempo del día (tramos activo/inactivo, muertes y logros), barras de horas por día, mapa de calor jugador × día (7/30/90 días), tabla por jugador y eventos.
+  API: `GET /api/actividad?dia=AAAA-MM-DD` y `GET /api/actividad/historial?dias=N`. El detalle por medición se conserva 180 días; eventos y resúmenes, siempre.
+  Prueba: `python herramientas/probar_actividad.py` (20 comprobaciones; `--demo` deja una base de ejemplo).
+* **UPnP según el servidor:** con `CONEXION=upnp` (o `ambos`) y `UPNP_SEGUN_SERVIDOR=true`, el panel abre TCP 25565 y UDP 24454 solo mientras el servidor está encendido o arrancando
+  y los cierra tras 30 s apagado (un reinicio no los cierra); mientras sigue encendido los reabre cada hora. Queda en Auditoría y Eventos.
+* **Modo dedicado (Windows):** `MODO-DEDICADO.bat` (una vez, como administrador): plan Alto rendimiento, sin suspensión ni acción de tapa con el cargador,
+  SysMain y Windows Search en manual y exclusión de Defender para la carpeta del servidor y su Java. `MODO-DEDICADO.bat revertir` lo deshace (estado en `monitor/modo-dedicado.json`).
+  En cada arranque, con `MODO_DEDICADO=true`, se cierran las apps de `CERRAR_APPS` y Java sube a `PRIORIDAD_JAVA` (AboveNormal).
+* **Datos también en modo consola:** con `DATOS_EN_CONSOLA=true`, `INICIAR-CONSOLA.bat` lanza un recolector sin interfaz (`monitor.py --solo-datos`) que guarda
+  métricas y actividad en `otero.db` igual que el panel, sin servidor web ni navegador. Deja RCON activo para preguntar quién está conectado.
+  Se cierra solo si se abre el panel (que sigue midiendo) o con el servidor 5 min apagado; un candado evita dos recolectores.
+* **Panel ligero:** `PANEL.bat` y `MONITOR.bat` abren Edge en modo aplicación con perfil propio (`monitor/navegador`), sin extensiones ni sincronización.
+  Cerrar la ventana no detiene el registro: lo hace el panel en segundo plano; con la ventana oculta o minimizada la página deja de pedir datos.
+* **Marca:** el título de la consola pasa del arcoíris a un degradado amarillo-dorado y el MOTD a amarillo/dorado.
+

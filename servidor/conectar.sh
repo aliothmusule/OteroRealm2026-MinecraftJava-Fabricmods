@@ -86,7 +86,14 @@ cmd_direcciones(){
   echo "  En tu casa (LAN):    ${loc:-?}:$PUERTO"
 }
 
-cmd_auto(){ # lo llama iniciar.sh al arrancar
+cmd_auto(){ # lo llama iniciar.sh al arrancar (y panel.sh con SIN_UPNP=1: el panel abre/cierra UPnP segun el servidor)
+  if [ "${SIN_UPNP:-}" = 1 ]; then
+    case "$CONEXION" in
+      upnp)  info "UPnP: se abre al encender el servidor y se cierra al apagarlo (lo controla el panel)";;
+      ambos) cmd_playit_bg; info "UPnP: se abre al encender el servidor y se cierra al apagarlo (lo controla el panel)";;
+    esac
+    case "$CONEXION" in upnp|ambos) cmd_direcciones; return 0;; esac
+  fi
   case "$CONEXION" in
     upnp)   cmd_upnp || warn "UPnP fallo: activalo en el router o cambia CONEXION=playit";;
     playit) cmd_playit_bg;;

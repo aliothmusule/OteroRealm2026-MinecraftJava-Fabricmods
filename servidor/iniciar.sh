@@ -91,7 +91,11 @@ elif [ -f "$PREGEN_FILE" ] && [ "$(pregen_val mundo)" = "$NOMBRE_MUNDO" ] && [ "
 fi
 # consola pura: sin panel ni RCON (nada extra escuchando). Tambien con MONITOR=false en config.env
 SIN_PANEL=0; if [ "$1" = "--consola" ] || [ "${MONITOR:-true}" = "false" ]; then SIN_PANEL=1; fi
-[ "$SIN_PANEL" = 1 ] && export RCON_ACTIVO=false
+# Modo consola con DATOS_EN_CONSOLA=true: un recolector sin interfaz (monitor.py --solo-datos) guarda igual las metricas y la
+# actividad de los jugadores en monitor/otero.db. Necesita Python y RCON (solo lo usa el recolector, desde esta PC).
+RECOLECTOR=0
+if [ "$SIN_PANEL" = 1 ] && [ "$PREGEN" != 1 ] && [ "${DATOS_EN_CONSOLA:-true}" = true ] && buscar_python; then RECOLECTOR=1; fi
+[ "$SIN_PANEL" = 1 ] && [ "$RECOLECTOR" != 1 ] && export RCON_ACTIVO=false
 
 asegurar_java
 consola_sin_quickedit
@@ -139,7 +143,13 @@ if [ "$SIN_PANEL" = 1 ] && [ "$PREGEN" != 1 ]; then
   else
     info "Modo CONSOLA PURA: sin panel. Los comandos se escriben aqui (ej: list, say Hola, stop)."
     bash ./conectar.sh auto
-    trap 'bash ./conectar.sh parar >/dev/null 2>&1' EXIT
+    REC_PID=
+    if [ "$RECOLECTOR" = 1 ]; then
+      nohup "$PY" scripts/monitor.py --solo-datos --puerto "${MONITOR_PUERTO:-8765}" >> logs/recolector.out 2>&1 &
+      REC_PID=$!
+      ok "Recolector de datos activo (sin interfaz): metricas y actividad de jugadores se guardan en monitor/otero.db"
+    fi
+    trap 'bash ./conectar.sh parar >/dev/null 2>&1; [ -n "$REC_PID" ] && kill "$REC_PID" 2>/dev/null' EXIT
   fi
 fi
 

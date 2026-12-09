@@ -37,6 +37,9 @@
   <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
   <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
 </svg>
 
 <div class="app">
@@ -44,6 +47,7 @@
     <a class="brand" href="/" aria-label="Otero Realm"><img src="/static/logo.png" alt="" width="36" height="36"></a>
     <button class="nav on" data-view="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></button>
     <button class="nav" data-view="jugadores"><svg class="i"><use href="#i-users"/></svg><span>Jugadores</span></button>
+    <button class="nav" data-view="actividad"><svg class="i"><use href="#i-activity"/></svg><span>Actividad</span></button>
     <button class="nav" data-view="servidor"><svg class="i"><use href="#i-terminal"/></svg><span>Servidor</span></button>
     <button class="nav" data-view="respaldos"><svg class="i"><use href="#i-archive"/></svg><span>Respaldos</span></button>
     <button class="nav" data-view="programacion"><svg class="i"><use href="#i-clock"/></svg><span>Horario</span></button>
@@ -158,6 +162,48 @@
           <article class="card s4"><div class="card-head"><h3>Equipo de amigos</h3></div>
             <p class="muted">Crea el equipo <b>otero</b> con todos los de la whitelist: sin fuego amigo y las torretas de <b>K-Turrets</b> no disparan a los miembros del equipo de su dueño.</p>
             <button class="btn primary" id="teamBtn"><svg class="i"><use href="#i-shield"/></svg>Crear / actualizar equipo</button></article>
+        </div>
+      </section>
+
+      <!-- ACTIVIDAD: registro por jugador (actividad.py, tablas jugador_* de otero.db) -->
+      <section class="view" id="v-actividad">
+        <div class="bento">
+          <article class="card s12">
+            <div class="card-head wrap">
+              <div><h3>Línea del tiempo del día</h3><p class="muted small" id="acSub">—</p></div>
+              <div class="ac-nav">
+                <button class="btn soft icon" id="acPrev" aria-label="Día anterior" title="Día anterior"><svg class="i"><use href="#i-left"/></svg></button>
+                <input type="date" id="acDia" aria-label="Día">
+                <button class="btn soft icon" id="acNext" aria-label="Día siguiente" title="Día siguiente"><svg class="i"><use href="#i-right"/></svg></button>
+                <button class="btn ghost" id="acHoy">Hoy</button>
+              </div>
+            </div>
+            <div class="gantt" id="acGantt"><p class="muted">Cargando…</p></div>
+            <div class="legend"><span><i class="sw act"></i>Activo</span><span><i class="sw afk"></i>Inactivo (AFK)</span><span><i class="mk muerte"></i>Muerte</span><span><i class="mk logro"></i>Logro</span><span><i class="sw now"></i>Ahora</span></div>
+          </article>
+
+          <article class="card s12">
+            <div class="card-head wrap">
+              <div><h3>Cómo van jugando día a día</h3><p class="muted small" id="acHistSub">—</p></div>
+              <div class="seg" id="acRango" role="group" aria-label="Rango de días"><button type="button" data-d="7">7 días</button><button type="button" data-d="30" class="on">30 días</button><button type="button" data-d="90">90 días</button></div>
+            </div>
+            <div class="bars" id="acBars" aria-label="Horas jugadas por día"></div>
+            <div class="bars-x" id="acBarsX"></div>
+            <div class="legend"><span><i class="sw act"></i>Horas activas (todos)</span><span><i class="sw afk"></i>Horas inactivas</span></div>
+            <div class="heat-wrap"><div class="heat" id="acHeat"></div></div>
+            <div class="legend heat-leg"><span>Menos</span><i class="hc h1"></i><i class="hc h2"></i><i class="hc h3"></i><i class="hc h4"></i><span>Más horas</span><span class="muted">· clic en un día para ver su línea del tiempo</span></div>
+          </article>
+
+          <article class="card s12">
+            <div class="card-head"><h3>Jugadores</h3><span class="muted small" id="acTablaInfo"></span></div>
+            <div class="tbl-wrap"><table class="tbl" id="acTabla"></table></div>
+            <p class="muted small">Las estadísticas del mundo (horas, km, bloques, mobs) las guarda Minecraft al autoguardar y cuando sale cada jugador; lo demás lo mide el panel cada 15 s.</p>
+          </article>
+
+          <article class="card s12">
+            <div class="card-head"><h3>Eventos del día</h3><span class="muted small" id="acFeedInfo"></span></div>
+            <ul class="feed" id="acFeed"></ul>
+          </article>
         </div>
       </section>
 
