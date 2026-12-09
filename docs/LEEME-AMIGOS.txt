@@ -21,4 +21,5 @@ IMPORTANTE (no premium):
  - Chat de voz: por defecto es "pulsar para hablar" con Bloq Mayus; pulsa V para abrir el menu y cambiar a activacion por voz.
    Solo se oye a quien este cerca de ti.
    Si ves el icono del enchufe desconectado, el servidor no tiene abierto el puerto UDP de voz: avisale a Ali.
+ - Altavoz: si en el chat sale [Altavoz], un admin esta hablando a todo el servidor; se oye donde estes.
  - Si Minecraft se cierra con "out of memory", cambia RAM_CLIENTE en config-cliente.env y ejecuta de nuevo el instalador.

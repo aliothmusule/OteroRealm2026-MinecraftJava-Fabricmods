@@ -20,7 +20,7 @@ INK, MUTE, LINE, SOFT = HexColor('#1b2230'), HexColor('#586274'), HexColor('#c9d
 LOGO = os.path.join(RAIZ, 'cliente', 'payload', 'config', 'fancymenu', 'assets', 'betterm.png')
 ICONO = os.path.join(RAIZ, 'iconos', 'oterorealm-512.png')
 
-CODIGO, VERSION, FECHA = 'OR-GU-001', '1.1', '7 de diciembre de 2026'
+CODIGO, VERSION, FECHA = 'OR-GU-001', '1.2', '8 de diciembre de 2026'
 MX, TOP, BOT = 58, 78, 62
 
 S = {
@@ -167,7 +167,8 @@ def figura(fn, w, h, num, texto):
 
 # ------------------------------------------------------------------ bloques ------------------------------------------------------------------
 def aviso(tipo, texto):
-    cfg = {'PRECAUCIÓN': (HexColor('#b45309'), HexColor('#fff6e5')), 'AVISO': (HexColor('#1d4ed8'), HexColor('#eaf1ff')), 'NOTA': (HexColor('#4b5563'), HexColor('#f1f3f6'))}
+    cfg = {'PRECAUCIÓN': (HexColor('#b45309'), HexColor('#fff6e5')), 'AVISO': (HexColor('#1d4ed8'), HexColor('#eaf1ff')), 'NOTA': (HexColor('#4b5563'), HexColor('#f1f3f6')),
+           'ALTAVOZ': (HexColor('#a16207'), HexColor('#fff8db'))}
     col, fondo = cfg[tipo]
     et = ParagraphStyle('e', fontName='Helvetica-Bold', fontSize=9, leading=12, textColor=col)
     tx = ParagraphStyle('t', fontName='Helvetica', fontSize=10, leading=14, textColor=INK)
@@ -344,7 +345,8 @@ def build(ruta):
                  'Mantenga pulsada la tecla <b>Bloq Mayús</b> mientras habla (configuración inicial).',
                  'Pulse <b>V</b> para abrir el menú de voz, donde puede elegir el micrófono o activar la transmisión continua.']),
           Spacer(1, 4),
-          aviso('NOTA', 'Si en pantalla aparece un icono de altavoz o enchufe tachado, la voz no está conectada. Informe al administrador del servidor.')]
+          aviso('NOTA', 'Si en pantalla aparece un icono de altavoz o enchufe tachado, la voz no está conectada. Informe al administrador del servidor.'),
+          aviso('ALTAVOZ', 'Los administradores pueden hablar a todo el servidor con el <b>altavoz</b>: su voz se escucha en cualquier lugar y dimensión, y en el chat aparece <b>[Altavoz]</b>. No requiere ninguna acción del jugador.')]
 
     f += [P('6. Solución de problemas', 'h1'),
           P('Si se presenta alguno de los siguientes síntomas, aplique la acción correctiva indicada. Si el problema persiste, comuníquese con el administrador e indique el síntoma exacto.')] + tabla(
@@ -385,7 +387,8 @@ def build(ruta):
               ['REI', 'Buscador de recetas integrado en el inventario del juego.']], [AN * .28, AN * .72]) + [
           P('Anexo E. Control de versiones', 'h2')] + tabla(['Versión', 'Fecha', 'Descripción'], [
               ['1.0', '5 de diciembre de 2026', 'Edición inicial. Estructura conforme a ISO/IEC/IEEE 82079-1.'],
-              [VERSION, FECHA, 'Nota para Mac (sección 3.4 y anexo B).']], [AN * .15, AN * .30, AN * .55])
+              ['1.1', '7 de diciembre de 2026', 'Nota para Mac (sección 3.4 y anexo B).'],
+              [VERSION, FECHA, 'Altavoz de los administradores (sección 5).']], [AN * .15, AN * .30, AN * .55])
 
     def grupo(i):
         """Devuelve (elementos, siguiente_indice): une pasos + figura para que no se separen."""
