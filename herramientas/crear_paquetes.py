@@ -4,6 +4,7 @@
   OteroRealm2026-Servidor.zip  -> servidor ligero para la laptop (los mods se bajan con instalar.sh)
   OteroRealm2026.mrpack        -> modpack para Modrinth App / Prism (importar)
 Uso: crear_paquetes.py <bmc2.mrpack original> <carpeta con los mods ya descargados del cliente> [--publico]
+     crear_paquetes.py --sin-mrpack [--publico]   solo los dos .zip (no necesita el .mrpack original)
 
 Sin --publico (dist/): paquetes PRIVADOS para tus amigos y tu laptop. Llevan config-cliente.env / config.env reales
 (tu dirección de playit y tus nombres): no los publiques.
@@ -13,9 +14,10 @@ import sys, os, json, zipfile, hashlib
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLICO = '--publico' in sys.argv
+SIN_MRPACK = '--sin-mrpack' in sys.argv
 _args = [a for a in sys.argv[1:] if not a.startswith('--')]
 DIST = os.path.join(RAIZ, 'dist', 'publico') if PUBLICO else os.path.join(RAIZ, 'dist'); os.makedirs(DIST, exist_ok=True)
-orig, modsdir = _args[0], _args[1]
+orig, modsdir = (None, None) if SIN_MRPACK else (_args[0], _args[1])
 NUNCA = {'__pycache__', 'usernamecache.json', 'usercache.json'}   # nunca van en ningun paquete (bytecode con rutas, nombres de jugadores)
 
 
@@ -56,6 +58,9 @@ with zipfile.ZipFile(os.path.join(DIST, 'OteroRealm2026-Servidor.zip'), 'w', zip
     z.write(os.path.join(RAIZ, 'docs', 'GUIA-SERVIDOR.md'), 'OteroRealm2026-Servidor/GUIA-SERVIDOR.md')
 
 # --- .mrpack (Modrinth App / Prism) ---
+if SIN_MRPACK:
+    for f in os.listdir(DIST): print(f, os.path.getsize(os.path.join(DIST, f)) // 1024, 'KB')
+    sys.exit(0)
 zi = zipfile.ZipFile(orig)
 idx = json.loads(zi.read('modrinth.index.json'))
 DROP = ('certain-questing-additions', 'ftb-quests-freeze-fix', 'modpack-update-checker', 'packanalytics', 'pack-analytics')

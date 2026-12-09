@@ -404,6 +404,7 @@ CATALOGO = [
         ('Botarium', 'Biblioteca que usan otros mods para energía y fluidos.', 7)]),
     ('SERVIDOR, VOZ Y AVISOS', 'Lo que hace que el servidor funcione', 'portal', HexColor('#4a6bd0'), [
         ('Simple Voice Chat', 'Chat de voz por proximidad dentro del juego.', 1),
+        ('Otero Altavoz ★', 'Mod propio: los administradores hablan a todo el servidor sin importar la distancia (botón en el menú de la V, solo OP).', 1),
         ('Chunky', 'Pregenera el mundo para reducir tirones al explorar.', 1),
         ('spark', 'Mide el rendimiento del servidor (por ejemplo, TPS).', 1),
         ('SkinRestorer', 'Muestra las skins aunque el servidor no use cuentas oficiales (solo servidor).', 1),

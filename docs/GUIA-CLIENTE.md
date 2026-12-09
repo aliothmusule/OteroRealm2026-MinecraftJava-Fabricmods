@@ -32,6 +32,7 @@ deben usar el instalador de arriba con SKLauncher.
 - Por defecto: mantener **Bloq Mayús** para hablar. **V** abre el menú de voz (micrófono, activación por voz).
 - Solo se oye a quien esté cerca.
 - Icono de enchufe desconectado = la voz no llega al servidor: avise al administrador.
+- **Altavoz:** cuando un administrador lo usa, su voz se escucha en todo el servidor y en el chat aparece **[Altavoz]**. No hay que hacer nada.
 - Si Windows pregunta por el micrófono, permita el acceso.
 
 ## Skins
