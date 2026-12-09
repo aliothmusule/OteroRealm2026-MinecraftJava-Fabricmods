@@ -33,6 +33,7 @@ CONFIG_BASE = {
     'conservar_dias': 14,
     'max_gb': 10.0,
     'espera_max_min': 120,        # cuanto esperar a que baje el lag antes de forzar
+    'avisar': True,               # avisar en el chat del juego al empezar y al terminar un respaldo
     'nube': False,                # copia en Google Drive con rclone (servidor/_rclone)
     'nube_dias': 30,              # días que se conservan en la nube (cadenas enteras)
     'nube_max_gb': 200.0,         # tope de espacio en la nube
@@ -352,7 +353,7 @@ class Respaldos:
             for k, (a, b) in dict(nube_dias=(1, 3650), nube_max_gb=(1, 100000)).items():
                 if k in nuevo:
                     self.cfg[k] = max(a, min(b, float(nuevo[k]) if k == 'nube_max_gb' else int(float(nuevo[k]))))
-            for k in ('auto', 'al_vaciarse', 'nube'):
+            for k in ('auto', 'al_vaciarse', 'nube', 'avisar'):
                 if k in nuevo:
                     self.cfg[k] = bool(nuevo[k])
             self._guardar()
@@ -403,10 +404,22 @@ class Respaldos:
             return self.ult_resultado
         return 'Respaldo iniciado (%s). Corre con prioridad baja; el resultado sale en esta pagina.' % motivo
 
+    def _chat(self, texto):
+        """Aviso corto en el chat del juego: '[Respaldo] texto'. Nunca interrumpe el respaldo si falla."""
+        texto = texto.replace('"', "'")
+        try:
+            self.c['rcon']('tellraw @a ["",{"text":"[Respaldo] ","color":"aqua","bold":true},{"text":"%s","color":"gray"}]' % texto)
+        except Exception:
+            pass
+
     def _hacer(self, motivo, completo):
         guardado = False
+        avisar = False
         try:
             arriba = self.c['arriba']()
+            avisar = arriba and self.cfg.get('avisar', True)
+            if avisar:
+                self._chat('Guardando una copia del mundo… puede haber un tirón breve.')
             if arriba:
                 try:
                     self.c['rcon']('save-off')
@@ -431,6 +444,8 @@ class Respaldos:
                 self._guardar()
             self.ult_resultado = 'OK %s: %d archivos, %.1f MB (%s)' % (reg['tipo'], reg['archivos'], reg['bytes'] / 1048576, motivo)
             self.c['auditar']('respaldo ' + self.ult_resultado)
+            if avisar:
+                self._chat('Copia del mundo lista.')
             if self.cfg.get('nube'):
                 self.subir_nube()
         except Exception as e:

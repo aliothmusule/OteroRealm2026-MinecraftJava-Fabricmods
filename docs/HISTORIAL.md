@@ -191,4 +191,7 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * Permiso mínimo de Drive (`scope=drive.file`): rclone solo ve los archivos que él sube. Se revoca en myaccount.google.com/permissions.
 * Panel → Respaldos → tarjeta *Copia en Google Drive* (activar, días, tope, *Subir ahora*). API: `POST /api/respaldos {"accion": "nube"}`.
 * Prueba: `python herramientas/probar_nube.py` (8 comprobaciones, rclone simulado).
+* **Avisos en el chat durante un respaldo** (con el servidor encendido): "[Respaldo] Guardando una copia del mundo… puede haber un tirón breve." al empezar
+  y "[Respaldo] Copia del mundo lista." al terminar. Si falla no se avisa a los jugadores (queda en el panel). Se desactivan en Respaldos
+  (*Avisar en el chat del juego*). Prueba: `python herramientas/probar_avisos_respaldo.py` (8 comprobaciones).
 
