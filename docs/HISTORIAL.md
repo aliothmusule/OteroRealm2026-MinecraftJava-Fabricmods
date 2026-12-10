@@ -232,3 +232,7 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   al módem pasaba de 23 a 471 ms mientras el servidor iba a 20 TPS. Ahora solo sube con el servidor vacío o apagado desde hace 5 minutos; si entra
   alguien a media subida, se corta y ese archivo se vuelve a subir después. *Subir ahora* del panel sigue la misma regla.
 * El respaldo local no cambia. Prueba: `python herramientas/probar_nube.py` (14 comprobaciones).
+
+## Panel: "Más acciones" se cerraba solo (2026-12-10)
+* La sección Jugadores rehacía todas las tarjetas en cada actualización: cerraba "Más acciones" y borraba lo escrito. Ahora solo agrega, quita o cambia
+  la tarjeta de quien entra, sale o cambia de OP.
