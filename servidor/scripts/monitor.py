@@ -16,6 +16,7 @@ from urllib.parse import urlparse, parse_qs
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import actividad
+import avisos_discord
 import control
 import datos
 import energia
@@ -25,6 +26,7 @@ import respaldos
 DB = None   # base SQLite del panel (monitor/otero.db); se abre en __main__ cuando el puerto ya es nuestro
 ACT = None  # registro de actividad de los jugadores (actividad.py), usa la misma base
 LIM = None  # límite de horas de juego por día (limite.py)
+DIS = None  # avisos de apertura y cierre en Discord (avisos_discord.py)
 ENE = None  # modo servidor: apagado de la PC tras el cierre y encendido por BIOS (energia.py)
 ap = argparse.ArgumentParser()
 ap.add_argument('--puerto', type=int, default=8765)
@@ -427,6 +429,17 @@ def panel_activo():
         return False
 
 
+def avisar_discord():
+    """Publica en Discord los cambios de abierto/cerrado (si hay DISCORD_WEBHOOK en config.env)."""
+    ahora, regreso = dt.datetime.now(), ''
+    if SUP.h.get('activo') and not SUP.e.get('retencion'):
+        d = control.estado_deseado(ahora, SUP.h)
+        if not d['abierto'] and d['hasta']:
+            t = d['hasta'] + dt.timedelta(minutes=entero(CFG.get('CALENTAR_MIN', 0), 0, 240, 0))
+            regreso = control.texto_regreso(t, ahora).replace('manana', 'mañana')
+    DIS.revisar(bool(actual.get('up')) and abierto_a_jugadores(), SUP.fase(), SUP.e['cuenta'], regreso, SUP.caida_inesperada)
+
+
 def bucle():
     n = 0; ult_lag = 0; apagado = 0
     while True:
@@ -442,6 +455,8 @@ def bucle():
         try:
             muestra(n)
             upnp_segun_servidor(actual.get('up'))
+            if DIS is not None:
+                avisar_discord()
             if ENE is not None:
                 ENE.mantener_despierta(actual.get('up') or java_vivo())   # Windows no se duerme con el servidor encendido
                 ENE.revisar()
@@ -913,6 +928,7 @@ if __name__ == '__main__':
                               afk_min=entero(CFG.get('AFK_MINUTOS', 5), 1, 120, 5), intervalo=args.intervalo)
     LIM = limite.Limite(DB, rcon, lambda t: auditar('limite', t), CFG)
     iniciar_supervisor()
+    DIS = avisos_discord.Discord(DB, lambda: leer_cfg().get('DISCORD_WEBHOOK', ''), lambda t: auditar('discord', t))
     threading.Thread(target=bucle, daemon=True).start()
     print('Panel Otero Realm en http://127.0.0.1:%d (datos en %s)' % (args.puerto, MON), flush=True)
     try:

@@ -218,3 +218,11 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * La jornada empieza a las `LIMITE_REINICIO` (06:00), no a medianoche. Cuenta el tiempo conectado (también el inactivo) desde `jugador_muestras`, así que
   se conserva al reiniciar el panel o el servidor. `LIMITE_EXENTOS`: jugadores sin límite. Lo aplica el panel: con el panel cerrado no hay límite.
 * Prueba: `python herramientas/probar_limite.py` (21 comprobaciones).
+
+## Avisos en Discord y puerto ocupado al encender (2026-12-10)
+* `DISCORD_WEBHOOK` en `config.env` (vacío = sin avisos): el panel publica en el canal cuando el servidor abre, 10 minutos antes de cerrar o reiniciar,
+  al cerrar (con la hora de apertura si hay horario), al reiniciar y si se cae. Con el panel cerrado no hay avisos. La URL es secreta: se lee de
+  `config.env` en cada envío y no se escribe en registros. Al pegarla con el servidor abierto se publica un mensaje de confirmación.
+* El servidor no abría (`FAILED TO BIND TO PORT`): `iniciar.sh` tarda casi un minuto en lanzar Java y el panel solo lo daba por "arrancando" 25 s;
+  después volvía a poner el mini-servidor `Cerrado` en el 25565. Ahora cuenta como arrancando mientras `iniciar.sh` siga vivo.
+* Prueba: `python herramientas/probar_discord.py` (18 comprobaciones).
