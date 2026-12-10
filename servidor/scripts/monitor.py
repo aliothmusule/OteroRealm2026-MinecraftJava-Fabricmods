@@ -19,10 +19,12 @@ import actividad
 import control
 import datos
 import energia
+import limite
 import respaldos
 
 DB = None   # base SQLite del panel (monitor/otero.db); se abre en __main__ cuando el puerto ya es nuestro
 ACT = None  # registro de actividad de los jugadores (actividad.py), usa la misma base
+LIM = None  # límite de horas de juego por día (limite.py)
 ENE = None  # modo servidor: apagado de la PC tras el cierre y encendido por BIOS (energia.py)
 ap = argparse.ArgumentParser()
 ap.add_argument('--puerto', type=int, default=8765)
@@ -367,6 +369,11 @@ def muestra(n):
             ACT.muestra(s['ts'], s.get('nombres') if s.get('up') else None)
         except Exception as e:
             print('actividad:', e, file=sys.stderr, flush=True)
+    if LIM is not None and s.get('up') and s.get('nombres'):
+        try:
+            LIM.revisar(s['ts'], s['nombres'])
+        except Exception as e:
+            print('limite:', e, file=sys.stderr, flush=True)
     DB.guardar(s)
 
 
@@ -904,6 +911,7 @@ if __name__ == '__main__':
         print('Datos anteriores pasados a otero.db:', {k: v for k, v in migrado.items() if v}, flush=True)
     ACT = actividad.Actividad(DB, RAIZ, lambda: CFG.get('NOMBRE_MUNDO', 'OteroRealm2026'), rcon,
                               afk_min=entero(CFG.get('AFK_MINUTOS', 5), 1, 120, 5), intervalo=args.intervalo)
+    LIM = limite.Limite(DB, rcon, lambda t: auditar('limite', t), CFG)
     iniciar_supervisor()
     threading.Thread(target=bucle, daemon=True).start()
     print('Panel Otero Realm en http://127.0.0.1:%d (datos en %s)' % (args.puerto, MON), flush=True)
