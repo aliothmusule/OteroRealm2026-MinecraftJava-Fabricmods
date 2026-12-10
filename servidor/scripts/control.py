@@ -227,7 +227,9 @@ class Supervisor:
                 return 'encendido'
             if self.apagando:
                 return 'apagando'
-            if self.c['java_vivo']() or (time.time() - self.arrancando_desde < 25):
+            # iniciar.sh tarda casi un minuto en lanzar Java (cierra programas, revisa mods): mientras siga vivo, esta arrancando
+            lanzador = getattr(self, 'proc_servidor', None)
+            if self.c['java_vivo']() or time.time() - self.arrancando_desde < 25 or (lanzador is not None and lanzador.poll() is None):
                 return 'arrancando'
             if self.h['activo'] and not estado_deseado(dt.datetime.now(), self.h)['abierto'] and not self._excepcion():
                 return 'cerrado'
@@ -599,7 +601,7 @@ class Supervisor:
             # mini-servidor Cerrado siempre que este apagado de verdad (no arrancando)
             if not arriba and fase in ('apagado', 'cerrado') and not self.apagando:
                 self.iniciar_cerrado()
-            elif arriba and self.cerrado_vivo():
+            elif (arriba or fase == 'arrancando') and self.cerrado_vivo():   # si no, le quita el puerto a Java
                 self.detener_cerrado()
             if not self.h['activo']:
                 return
