@@ -206,3 +206,8 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   de síntesis propia (`herramientas/crear_sonidos.py`, sin licencias de terceros). Lo reproduce la tarea `Otero Realm\Sonido` (sesión interactiva,
   `pythonw scripts/sonido.py`), así suena aunque el servidor corra sin sesión. `SONIDOS=false` en `config.env` lo apaga. `MODO-SERVIDOR.bat instalar` la registra.
 
+## Textos internos en pantalla (gui.xaero..., text.rei...) (2026-12-09)
+* El cliente mostraba nombres internos en el minimapa, REI y biomas. Language Reload solo usa como respaldo los idiomas de `fallbacks`, y
+  `cliente/payload/config/languagereload.json` lo llevaba vacío: lo que no está en es_mx no caía al inglés. Ahora: `["es_es", "en_us"]`.
+* A quien ya instaló: volver a ejecutar `INSTALAR-CLIENTE.bat` (sobrescribe la configuración) o `ARREGLAR-IDIOMA.bat`.
+
