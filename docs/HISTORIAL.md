@@ -211,3 +211,10 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   `cliente/payload/config/languagereload.json` lo llevaba vacío: lo que no está en es_mx no caía al inglés. Ahora: `["es_es", "en_us"]`.
 * A quien ya instaló: volver a ejecutar `INSTALAR-CLIENTE.bat` (sobrescribe la configuración) o `ARREGLAR-IDIOMA.bat`.
 
+## Límite diario de juego (2026-12-10)
+* `LIMITE_HORAS` en `config.env` (0 = sin límite): máximo de horas conectado por jugador y jornada, por bienestar. Al cumplir cada hora se avisa al
+  jugador en pantalla y en el chat; también 10 y 1 minuto antes. Al llegar al límite se le expulsa con el motivo y, si vuelve a entrar, en la
+  siguiente medición (15 s) se le expulsa otra vez, hasta la jornada siguiente.
+* La jornada empieza a las `LIMITE_REINICIO` (06:00), no a medianoche. Cuenta el tiempo conectado (también el inactivo) desde `jugador_muestras`, así que
+  se conserva al reiniciar el panel o el servidor. `LIMITE_EXENTOS`: jugadores sin límite. Lo aplica el panel: con el panel cerrado no hay límite.
+* Prueba: `python herramientas/probar_limite.py` (21 comprobaciones).
