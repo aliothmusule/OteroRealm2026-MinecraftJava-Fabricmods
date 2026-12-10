@@ -67,6 +67,45 @@ def main():
     txt, _ = respaldos.sincronizar_nube(t, dict(cfg, nube_max_gb=6))
     check('tope de espacio: deja la cadena más nueva aunque se pase', 'c3.zip' in nube and 'c2.zip' not in nube, list(nube))
     check('el resumen dice cuántos borró', 'borrado' in txt, txt)
+
+    # ---- solo se sube sin jugadores ----
+    respaldos._rclone = lambda raiz: ('rclone', 'conf')
+    lento = dict(cortado=False, espera=False)
+
+    def falso_lento(raiz, args, timeout=0):
+        while lento['espera'] and args[0] == 'copyto':
+            if lento['cortado']:
+                return types.SimpleNamespace(returncode=1)
+            time.sleep(0.02)
+        return falso(raiz, args)
+    respaldos._correr_rclone = falso_lento
+    respaldos.cortar_subida = lambda: lento.update(cortado=True)
+
+    def esperar(r):
+        for _ in range(100):
+            if not r.subiendo:
+                return
+            time.sleep(0.02)
+    r = respaldos.Respaldos(dict(raiz=t, mundo=lambda: 'M', rcon=lambda c: None, arriba=lambda: True, auditar=lambda x: None, python=sys.executable,
+                                 pc=lambda: (None, None)))
+    r.cfg.update(nube=True); r.nube_pendiente = True
+    respaldo('c3-i1.zip', 'incremental', 'c3', 0, 10)
+    r.prev_jug = 2
+    r._nube_segun_jugadores(2, 1000)
+    check('con jugadores no sube', not r.subiendo and 'c3-i1.zip' not in nube)
+    check('el botón Subir ahora también espera', 'desocupe' in r.subir_nube() and not r.subiendo)
+    r.prev_jug = 0
+    r._nube_segun_jugadores(0, 2000)
+    r._nube_segun_jugadores(0, 2000 + respaldos.NUBE_VACIO - 1)
+    check('recién vacío todavía espera', not r.subiendo)
+    lento['espera'] = True
+    r._nube_segun_jugadores(0, 2000 + respaldos.NUBE_VACIO)
+    check('vacío el tiempo suficiente, empieza a subir', r.subiendo)
+    r._nube_segun_jugadores(1, 2400); esperar(r)
+    check('si entra alguien, se corta y queda pendiente', not r.subiendo and lento['cortado'] and r.nube_pendiente and 'c3-i1.zip' not in nube, r.nube_resultado)
+    lento.update(espera=False, cortado=False)
+    r._nube_segun_jugadores(0, time.time()); r._nube_segun_jugadores(0, time.time() + 400); esperar(r)
+    check('al desocuparse otra vez, sube lo pendiente', 'c3-i1.zip' in nube and not r.nube_pendiente, r.nube_resultado)
     print('\n%d comprobaciones, %d fallos' % (ok_total, fallos))
     return 1 if fallos else 0
 

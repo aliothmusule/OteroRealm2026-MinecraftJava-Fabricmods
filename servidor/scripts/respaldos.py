@@ -214,7 +214,11 @@ def listar(raiz):
 # rclone vive en servidor/_rclone/ (rclone.exe + rclone.conf con el permiso de Drive; ignorado por git). Se sube cada respaldo nuevo a
 # REMOTO, se lleva la cuenta en respaldos/nube.json y en la nube se conservan cadenas enteras (nube_dias y nube_max_gb).
 REMOTO = 'gdrive:OteroRealm2026/respaldos'
-LIMITE_JUEGO = '18:30,1.5M 02:30,off'   # velocidad de subida: 1.5 MB/s en horario de juego, sin límite el resto
+# Solo se sube con el servidor vacío (o apagado) desde hace NUBE_VACIO segundos: una subida llena la conexión y da lag a quien juega.
+# Si alguien entra a media subida, se corta y ese archivo se vuelve a subir después.
+NUBE_VACIO = 300
+NUBE_REINTENTO = 900        # espera tras un fallo (sin internet)
+_rclone_activo = None       # proceso de rclone en curso, para poder cortarlo
 
 
 def _rclone(raiz):
@@ -225,10 +229,31 @@ def _rclone(raiz):
 
 def _correr_rclone(raiz, args, timeout=6 * 3600):
     exe, conf = _rclone(raiz)
-    kw = dict(capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
+    kw = dict(text=True, encoding='utf-8', errors='replace')
     if os.name == 'nt':
         kw['creationflags'] = 0x08000000 | 0x00004000          # sin ventana + prioridad "por debajo de lo normal"
-    return subprocess.run([exe, '--config', conf, '--retries', '3', '--low-level-retries', '10'] + args, **kw)
+    global _rclone_activo
+    p = subprocess.Popen([exe, '--config', conf, '--retries', '3', '--low-level-retries', '10'] + args,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
+    _rclone_activo = p
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.communicate()
+        raise
+    finally:
+        _rclone_activo = None
+    return subprocess.CompletedProcess(p.args, p.returncode, out, err)
+
+
+def cortar_subida():
+    p = _rclone_activo
+    if p is not None:
+        try:
+            p.kill()
+        except OSError:
+            pass
 
 
 def llave_propia(raiz):
@@ -242,31 +267,40 @@ def llave_propia(raiz):
     return any(l.split('=', 1)[0].strip() == 'client_id' and l.split('=', 1)[1].strip() for l in sec.splitlines() if '=' in l)
 
 
-def sincronizar_nube(raiz, cfg):
-    """Sube los respaldos que falten y poda la nube. Devuelve un texto con el resultado."""
+def por_subir(raiz, cfg):
+    """Respaldos que faltan en la nube, del más viejo al más nuevo."""
     dest = os.path.join(raiz, 'respaldos')
-    nube_path = os.path.join(dest, 'nube.json')
-    subidos = _leer(nube_path, {})
-    nuevos = errores = 0
+    subidos = _leer(os.path.join(dest, 'nube.json'), {})
     idx = sorted(listar(raiz), key=lambda r: r['ts'])
     lim = time.time() - cfg['nube_dias'] * 86400
     fin_cadena = {}
     for r in idx:
         fin_cadena[r['base']] = max(fin_cadena.get(r['base'], 0), r['ts'])
     ultima = idx[-1]['base'] if idx else None
-    for r in idx:
-        if r['archivo'] in subidos or not os.path.isfile(os.path.join(dest, r['archivo'])):
-            continue
-        if fin_cadena[r['base']] < lim and r['base'] != ultima:
-            continue                                               # ya es más vieja que nube_dias: se borraría enseguida
+    return [r for r in idx if r['archivo'] not in subidos and os.path.isfile(os.path.join(dest, r['archivo']))
+            and (fin_cadena[r['base']] >= lim or r['base'] == ultima)]   # una cadena más vieja que nube_dias se borraría enseguida
+
+
+def sincronizar_nube(raiz, cfg, cancelar=None):
+    """Sube los respaldos que falten y poda la nube. Devuelve un texto con el resultado. cancelar() -> True: hay que dejarlo."""
+    dest = os.path.join(raiz, 'respaldos')
+    nube_path = os.path.join(dest, 'nube.json')
+    subidos = _leer(nube_path, {})
+    nuevos = errores = 0
+    cancelar = cancelar or (lambda: False)
+    for r in por_subir(raiz, cfg):
+        if cancelar():
+            break
         p = _correr_rclone(raiz, ['copyto', os.path.join(dest, r['archivo']), '%s/%s' % (REMOTO, r['archivo']),
-                                  '--bwlimit', LIMITE_JUEGO, '--transfers', '1', '--drive-chunk-size', '64M'])
+                                  '--transfers', '1', '--drive-chunk-size', '64M'])
         if p.returncode != 0:
             errores += 1
             break                                                  # sin internet o sin permiso: se reintenta la próxima vez
         subidos[r['archivo']] = dict(ts=r['ts'], base=r['base'], bytes=r['bytes'], tipo=r['tipo'], subido=int(time.time()))
         _guardar(nube_path, subidos)
         nuevos += 1
+    if cancelar():
+        return '%d subido(s); en pausa: hay jugadores en el servidor' % nuevos, subidos
     if not errores:
         _correr_rclone(raiz, ['copyto', os.path.join(dest, 'indice.json'), REMOTO + '/indice.json'], timeout=300)
     # poda: cadenas enteras más viejas que nube_dias y, si se pasa del tope, las más antiguas. Nunca la última cadena.
@@ -338,6 +372,10 @@ class Respaldos:
         self.subiendo = False         # copia a la nube en curso (el modo servidor no duerme la PC mientras tanto)
         self.nube_resultado = ''
         self.nube_ultimo = None
+        self.nube_error = 0.0         # cuándo falló la última subida
+        self.nube_cancelar = False
+        self.nube_pendiente = bool(self.cfg.get('nube'))   # al abrir el panel se revisa si quedó algo por subir
+        self.vacio_desde = None       # desde cuándo no hay jugadores
         self.prev_jug = 0
         self.prev_t = None
         self.cache_cambios = (0.0, False)
@@ -382,8 +420,25 @@ class Respaldos:
             if jugadores > 0:
                 self.est['se_vacio'] = None
             self.prev_jug, self.prev_t = jugadores if arriba else 0, ahora
+        self._nube_segun_jugadores(jugadores, ahora)
         if arriba and not self.ocupado and int(ahora) % 60 < 16:   # evaluar ~ una vez por minuto
             self._evaluar(jugadores)
+
+    def _nube_segun_jugadores(self, jugadores, ahora):
+        """Corta la subida a Drive si entra alguien y lanza la pendiente cuando el servidor lleva NUBE_VACIO segundos vacío."""
+        if jugadores > 0:
+            self.vacio_desde = None
+            if self.subiendo:
+                self.nube_cancelar = True
+                cortar_subida()
+            return
+        self.vacio_desde = self.vacio_desde or ahora
+        if (self.nube_pendiente and self.cfg.get('nube') and not self.subiendo and not self.ocupado
+                and ahora - self.vacio_desde >= NUBE_VACIO and ahora - self.nube_error >= NUBE_REINTENTO):
+            if por_subir(self.raiz, self.cfg):
+                self.subir_nube()
+            else:
+                self.nube_pendiente = False
 
     def _cambios(self):
         t, v = self.cache_cambios
@@ -458,7 +513,9 @@ class Respaldos:
             if avisar:
                 self._chat('Copia del mundo lista.')
             if self.cfg.get('nube'):
-                self.subir_nube()
+                self.nube_pendiente = True       # se sube cuando no haya jugadores
+                if self.prev_jug > 0:
+                    self.nube_resultado = 'en espera: se sube cuando no haya jugadores'
         except Exception as e:
             self.ult_resultado = 'ERROR: %s' % e
             self.c['auditar']('respaldo ' + self.ult_resultado)
@@ -477,15 +534,21 @@ class Respaldos:
         with self.lock:
             if self.subiendo:
                 return 'Ya hay una subida en curso'
-            self.subiendo = True
+            if self.prev_jug > 0:
+                self.nube_pendiente = True
+                return 'Hay jugadores en el servidor: se sube cuando se desocupe.'
+            self.subiendo, self.nube_cancelar = True, False
 
         def trabajo_nube():
             try:
-                self.nube_resultado, _ = sincronizar_nube(self.raiz, self.cfg)
+                self.nube_resultado, _ = sincronizar_nube(self.raiz, self.cfg, lambda: self.nube_cancelar)
+                self.nube_pendiente = self.nube_cancelar or 'ERROR' in self.nube_resultado
+                self.nube_error = time.time() if 'ERROR' in self.nube_resultado else 0.0
                 self.nube_ultimo = time.time()
                 self.c['auditar']('nube: ' + self.nube_resultado)
             except Exception as e:
                 self.nube_resultado = 'ERROR: %s' % e
+                self.nube_error = time.time()
                 self.c['auditar']('nube: ' + self.nube_resultado)
             finally:
                 self.subiendo = False
