@@ -103,7 +103,7 @@ function Sincronizar-Bios {
         try {
             $ini = $hora; $fin = ([int]($d.apagar.Split(':')[0]) + 1) % 24
             $k = 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings'
-            New-Item -Force $k | Out-Null
+            if (-not (Test-Path $k)) { New-Item -Force $k | Out-Null }   # sin -Force sobre una clave existente: la vaciaría
             Set-ItemProperty $k -Name ActiveHoursStart -Value $ini -Type DWord
             Set-ItemProperty $k -Name ActiveHoursEnd -Value $fin -Type DWord
             Set-ItemProperty $k -Name SmartActiveHoursState -Value 0 -Type DWord
