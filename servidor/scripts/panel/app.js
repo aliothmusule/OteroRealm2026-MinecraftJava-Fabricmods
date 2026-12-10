@@ -357,7 +357,13 @@ function lista(id, arr, a, txt, cls) {
 }
 async function jugadores() {
   const d = await api('/api/jugadores'); S.jug = d;
-  $('#online').innerHTML = d.online.length ? d.online.map(n => pcard(n, d.ops)).join('') : '<p class="muted">Nadie conectado ahora.</p>';
+  // solo se tocan las tarjetas que cambian: rehacerlas todas cerraba "Más acciones" y borraba lo escrito
+  const caja = $('#online'), clave = n => n + (d.ops.includes(n) ? '|op' : ''), hay = new Map([...caja.children].filter(c => c.dataset.k).map(c => [c.dataset.k, c]));
+  if (!d.online.length) caja.innerHTML = '<p class="muted">Nadie conectado ahora.</p>';
+  else {
+    const van = new Set(d.online.map(clave)); [...caja.children].forEach(c => { if (!van.has(c.dataset.k)) c.remove(); });
+    d.online.forEach(n => { if (hay.has(clave(n))) return; const t = document.createElement('template'); t.innerHTML = pcard(n, d.ops); t.content.firstElementChild.dataset.k = clave(n); caja.append(t.content); });
+  }
   lista('#wlList', d.whitelist, 'wl_rem', 'Quitar', 'danger'); lista('#opsList', d.ops, 'deop', 'Quitar OP'); lista('#banList', d.baneados, 'pardon', 'Perdonar');
 }
 $('#wlForm').addEventListener('submit', e => { e.preventDefault(); const n = $('#wlName').value.trim(); if (n) { accion('wl_add', n); $('#wlName').value = ''; } });
