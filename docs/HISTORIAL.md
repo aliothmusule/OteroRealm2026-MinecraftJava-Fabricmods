@@ -236,3 +236,11 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 ## Panel: "Más acciones" se cerraba solo (2026-12-10)
 * La sección Jugadores rehacía todas las tarjetas en cada actualización: cerraba "Más acciones" y borraba lo escrito. Ahora solo agrega, quita o cambia
   la tarjeta de quien entra, sale o cambia de OP.
+
+## Cofre normal y mochilas (2026-12-10)
+* **Problema:** 8 tablas en la mesa de crafteo daban el cofre de madera de Charm (o de BetterEnd, BetterNether y Eden Ring) y no `minecraft:chest`,
+  así que no se podían fabricar las mochilas de Inmis. El `inmis_recipe_fix.zip` del modpack es de 1.21 y no carga en 1.20.1.
+* **Solución:** `Otero_cofres.zip` (Paxi, sólo en el servidor; lo genera `herramientas/crear_datapack_cofres.py`). Las tablas dan el cofre normal,
+  el cofre decorativo se obtiene con 1 cofre + 1 tabla (2 tablas para los de BetterNether carmesí y distorsionado) y las mochilas aceptan cualquier cofre de madera.
+* Comprobado en el servidor con `/reload`: todas las recetas de anillo dan `minecraft:chest`. Los jugadores reciben las recetas al conectarse, sin descargar nada.
+  Efecto secundario: la sierra de Sawmill perdió 234 atajos de muebles con cofre; se siguen fabricando en la mesa de crafteo.
