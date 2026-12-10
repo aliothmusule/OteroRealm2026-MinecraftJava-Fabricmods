@@ -187,7 +187,7 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * **Copia en la nube con rclone** (`servidor/_rclone/`, ignorado por git): después de cada respaldo se sube el archivo nuevo a
   `OteroRealm2026/respaldos` en Google Drive y el índice. En la nube se conservan cadenas enteras (`nube_dias`, 30 por defecto, y `nube_max_gb`);
   nunca se borra la última. Si falla (sin internet), se reintenta en el siguiente respaldo; no se suben cadenas que de todos modos se borrarían.
-  En horario de juego la subida va limitada a 1.5 MB/s y el modo servidor no duerme la PC mientras hay una subida en curso.
+  La subida espera a que no haya jugadores (ver 2026-12-10) y el modo servidor no duerme la PC mientras hay una subida en curso.
 * Permiso mínimo de Drive (`scope=drive.file`): rclone solo ve los archivos que él sube. Se revoca en myaccount.google.com/permissions.
 * Panel → Respaldos → tarjeta *Copia en Google Drive* (activar, días, tope, *Subir ahora*). API: `POST /api/respaldos {"accion": "nube"}`.
 * Prueba: `python herramientas/probar_nube.py` (8 comprobaciones, rclone simulado).
@@ -226,3 +226,9 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * El servidor no abría (`FAILED TO BIND TO PORT`): `iniciar.sh` tarda casi un minuto en lanzar Java y el panel solo lo daba por "arrancando" 25 s;
   después volvía a poner el mini-servidor `Cerrado` en el 25565. Ahora cuenta como arrancando mientras `iniciar.sh` siga vivo.
 * Prueba: `python herramientas/probar_discord.py` (18 comprobaciones).
+
+## La subida a Drive espera a que no haya jugadores (2026-12-10)
+* La copia a Drive usaba toda la subida de internet fuera de 18:30-02:30 y, con el servidor abierto todo el día, daba lag a quien jugaba: el ping
+  al módem pasaba de 23 a 471 ms mientras el servidor iba a 20 TPS. Ahora solo sube con el servidor vacío o apagado desde hace 5 minutos; si entra
+  alguien a media subida, se corta y ese archivo se vuelve a subir después. *Subir ahora* del panel sigue la misma regla.
+* El respaldo local no cambia. Prueba: `python herramientas/probar_nube.py` (14 comprobaciones).
