@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prueba del límite diario de juego (servidor/scripts/limite.py) sin servidor real, con el reloj controlado por la prueba.
+"""Prueba de los avisos de horas y del límite diario de juego (servidor/scripts/limite.py) sin servidor real, con el reloj controlado por la prueba.
 Uso: python herramientas/probar_limite.py"""
 import json, os, sys, tempfile, time
 
@@ -20,7 +20,7 @@ def check(nombre, cond, extra=''):
 
 db = datos.Datos(os.path.join(tempfile.mkdtemp(), 'p.db'))
 cmds, aud = [], []
-CFG = {'LIMITE_HORAS': '3', 'LIMITE_EXENTOS': 'Jefe'}
+CFG = {'LIMITE_HORAS': '3', 'LIMITE_EXENTOS': 'Jefe', 'AVISO_HORAS': '1,2'}
 
 
 def nuevo(cfg=CFG):
@@ -55,8 +55,8 @@ r = jugar(L, ts(10, 22), 181)
 chat = [(m, c) for m, c in r if c.startswith('tellraw')]
 check('avisos en 60, 120, 170 y 179 min', [m for m, _ in chat] == [60, 120, 170, 179], chat)
 check('solo se avisa al jugador', all(c.startswith('tellraw Ana ') for _, c in chat))
-check('primer aviso: quedan 2 horas', 'Llevas 1 hora de juego hoy. Te quedan 2 horas' in chat[0][1], chat[0])
-check('segundo aviso: queda 1 hora', 'Llevas 2 horas' in chat[1][1] and 'Te queda 1 hora' in chat[1][1], chat[1])
+check('primer aviso', 'Llevas 1 hora de juego hoy' in chat[0][1], chat[0])
+check('segundo aviso', 'llevas 2 horas' in chat[1][1], chat[1])
 check('cuenta atrás', 'Te quedan 10 minutos' in chat[2][1] and 'Te queda 1 minuto' in chat[3][1], chat[2:])
 for _, c in r:
     if c.startswith('tellraw') or ' title ' in c or ' subtitle ' in c:
@@ -77,11 +77,25 @@ for i in range(70 * 4):
 cmds.clear(); nuevo().revisar(ts(10, 21, 10), ['Beto'])
 check('tras reiniciar el panel no repite avisos', cmds == [], cmds)
 
+# avisos de 1, 3 y 5 horas sin límite
+db.con.execute('DELETE FROM jugador_muestras')
+r = jugar(nuevo({'LIMITE_HORAS': '0', 'AVISO_HORAS': '1,3,5', 'LIMITE_EXENTOS': 'Ana'}), ts(12, 14), 420)
+chat = [(m, c) for m, c in r if c.startswith('tellraw')]
+check('sin límite: avisa a 1, 3 y 5 horas, y nada más', [m for m, _ in chat] == [60, 180, 300], chat)
+check('sin límite: no expulsa a nadie', not any(c.startswith('kick') for _, c in r))
+check('1 hora: solo chat y sonido', [c.split()[0] for m, c in r if m == 60] == ['tellraw', 'execute'], [c for m, c in r if m == 60])
+check('3 horas: subtítulo en pantalla', any('subtitle' in c and '3 horas' in c for m, c in r if m == 180))
+check('5 horas: título grande', any(' title {' in c and '5 horas' in c for m, c in r if m == 300))
+son = [{c.split('playsound ')[1].split()[0] for mm, c in r if mm == m and 'playsound' in c} for m in (60, 180, 300)]
+check('cada aviso suena distinto', all(son) and not (son[0] & son[1] | son[1] & son[2] | son[0] & son[2]), son)
+check('AVISO_HORAS con basura: se ignora', limite.leer_avisos({'AVISO_HORAS': 'x,-1,,2'}) == {7200: 'suave'})
+db.con.execute('DELETE FROM jugador_muestras')
+
 # jornada siguiente, exentos, desactivado, vuelve a medias
 cmds.clear(); nuevo().revisar(ts(11, 7), ['Ana', 'Beto'])
 check('jornada nueva: cuenta en cero', cmds == [], cmds)
 db.con.execute('DELETE FROM jugador_muestras')
-check('exento: nunca se avisa ni expulsa', jugar(nuevo(), ts(12, 19), 200, ('jefe',)) == [])
+check('exento: avisa pero nunca expulsa', {c.split()[0] for _, c in jugar(nuevo(), ts(12, 19), 200, ('jefe',))} == {'tellraw', 'title', 'execute'})
 check('LIMITE_HORAS=0: desactivado', jugar(nuevo({'LIMITE_HORAS': '0'}), ts(12, 19), 200) == [])
 check('LIMITE_HORAS no válido: desactivado', nuevo({'LIMITE_HORAS': 'x'}).tope == 0)
 check('sin configurar: desactivado', nuevo({}).tope == 0)
