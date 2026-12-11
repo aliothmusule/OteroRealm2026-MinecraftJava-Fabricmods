@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Datapack (via Paxi) que devuelve el cofre normal: 8 tablas en anillo dan minecraft:chest y no el cofre de madera de Charm/BetterEnd/BetterNether/Eden Ring.
- - Cofre decorativo: 1 cofre normal + tablas de esa madera (sin forma). Crimson y warped existen en Charm (1 tabla) y BetterNether (2 tablas).
+ - Cofre decorativo: 9 tablas de esa madera (los 9 cuadros llenos). Crimson y warped existen en Charm (9 tablas) y BetterNether (8: queda vacia la esquina
+   inferior derecha). Se hace solo con tablas para que la sierra de Sawmill siga calculando sus atajos (cofres y muebles que llevan cofre).
  - Mochilas de Inmis: aceptan cualquier cofre de madera. (El inmis_recipe_fix.zip del modpack es de 1.21 y no carga en 1.20.1.)
 Solo hace falta en el servidor: las recetas se envian a los jugadores al conectarse.
 Salida: servidor/config/paxi/datapacks/Otero_cofres.zip"""
@@ -20,11 +21,11 @@ SIN_ETIQUETA = ['charm:azalea_planks', 'betternether:nether_reed_planks', 'edenr
 arch, cofres = {}, ['minecraft:chest']
 for mod, carpeta, ns, lista in MADERAS:
     for m in lista.split():
-        tablas = 2 if (mod, ns) == ('betternether', 'minecraft') else 1
+        patron = ['###', '###', '## '] if (mod, ns) == ('betternether', 'minecraft') else ['###'] * 3
         cofre = '%s:%s_chest' % (mod, m); cofres.append(cofre)
         arch['data/%s/recipes/%s%s_chest.json' % (mod, carpeta, m)] = {
-            'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'group': 'cofre_decorativo',
-            'ingredients': [{'item': 'minecraft:chest'}] + [{'item': '%s:%s_planks' % (ns, m)}] * tablas, 'result': {'item': cofre}}
+            'type': 'minecraft:crafting_shaped', 'category': 'misc', 'group': 'cofre_decorativo', 'pattern': patron,
+            'key': {'#': {'item': '%s:%s_planks' % (ns, m)}}, 'result': {'item': cofre}}
 for t in SIN_ETIQUETA:
     arch['data/oterorealm/recipes/cofre_%s.json' % t.replace(':', '_')] = {
         'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['###', '# #', '###'], 'key': {'#': {'item': t}}, 'result': {'item': 'minecraft:chest'}}

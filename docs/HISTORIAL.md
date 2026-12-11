@@ -241,6 +241,8 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * **Problema:** 8 tablas en la mesa de crafteo daban el cofre de madera de Charm (o de BetterEnd, BetterNether y Eden Ring) y no `minecraft:chest`,
   así que no se podían fabricar las mochilas de Inmis. El `inmis_recipe_fix.zip` del modpack es de 1.21 y no carga en 1.20.1.
 * **Solución:** `Otero_cofres.zip` (Paxi, sólo en el servidor; lo genera `herramientas/crear_datapack_cofres.py`). Las tablas dan el cofre normal,
-  el cofre decorativo se obtiene con 1 cofre + 1 tabla (2 tablas para los de BetterNether carmesí y distorsionado) y las mochilas aceptan cualquier cofre de madera.
-* Comprobado en el servidor con `/reload`: todas las recetas de anillo dan `minecraft:chest`. Los jugadores reciben las recetas al conectarse, sin descargar nada.
-  Efecto secundario: la sierra de Sawmill perdió 234 atajos de muebles con cofre; se siguen fabricando en la mesa de crafteo.
+  el cofre decorativo se hace con 9 tablas (los 9 cuadros llenos; los de BetterNether carmesí y distorsionado, con 8 y la esquina inferior derecha vacía)
+  y las mochilas aceptan cualquier cofre de madera.
+* Comprobado en el servidor con `/reload`: todas las recetas de anillo dan `minecraft:chest` y ningún objeto se quedó sin receta. Los jugadores reciben las recetas
+  al conectarse, sin descargar nada. Se usan sólo tablas (y no cofre + tabla) para que la sierra de Sawmill conserve sus atajos; las diferencias restantes
+  (asientos y mesas de madera del End y del Nether) no llevan cofre: cambian con `/reload`.
