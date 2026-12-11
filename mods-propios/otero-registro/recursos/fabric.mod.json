@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "otero_registro",
+  "version": "1.0.0",
+  "name": "Otero Registro",
+  "description": "Anota en el log los comandos que escriben los jugadores (sin mensajes privados ni contraseñas). Solo servidor.",
+  "authors": ["Otero Realm"],
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["mx.oterorealm.registro.Registro"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.19",
+    "minecraft": "~1.20.1",
+    "fabric-lifecycle-events-v1": "*"
+  }
+}
