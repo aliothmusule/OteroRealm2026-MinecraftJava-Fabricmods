@@ -1,12 +1,20 @@
 package mx.oterorealm.altavoz.pruebas;
 
 import de.maxhenkel.voicechat.gui.VoiceChatScreen;
+import de.maxhenkel.voicechat.gui.VoiceChatScreenBase;
 import de.maxhenkel.voicechat.gui.widgets.ToggleImageButton;
+import de.maxhenkel.voicechat.voice.client.ClientManager;
+import de.maxhenkel.voicechat.voice.common.ClientGroup;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ConnectScreen;
+import net.minecraft.client.gui.screen.DisconnectedScreen;
+import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.network.ServerAddress;
+import net.minecraft.client.network.ServerInfo;
 import net.minecraft.client.util.ScreenshotRecorder;
 
 import java.io.IOException;
@@ -15,12 +23,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * SOLO PARA PRUEBAS (no va en el .jar del mod). Cliente controlado por archivos en -Daltavoz.prueba.dir:
  *   fase.txt            "etiqueta|hablar" o "etiqueta|silencio": el Admin manda un tono de 440 Hz mientras dice hablar;
  *                       el Oyente guarda lo que recibe con esa etiqueta.
- *   orden-<rol>.txt     una orden por línea "N orden": abrir_v, boton, cerrar, captura:<nombre>, botones, comando:<texto>, salir.
+ *   orden-<rol>.txt     una orden por línea "N orden": abrir_v, boton, cerrar, captura:<nombre>, botones, comando:<texto>, salir;
+ *                       para los canales: pulsar:<texto del botón> (clic real), pulsar_ultimo (botón de abajo a la derecha), fila:<n> (clic en la lista), canales.
  *   estado-<rol>.txt    lo que va pasando (conectado a la voz, órdenes hechas, botones vistos).
  */
 public class PruebaCliente implements ClientModInitializer {
@@ -48,9 +58,19 @@ public class PruebaCliente implements ClientModInitializer {
             if (++ticks % 5 != 0) {
                 return;
             }
+            reconectar(cliente);
             leerFase();
             leerOrdenes(cliente);
         });
+    }
+
+    /** En una PC ocupada el primer intento puede pasarse del límite de 30 s del servidor: se vuelve a intentar. */
+    private void reconectar(MinecraftClient cliente) {
+        if (cliente.currentScreen instanceof DisconnectedScreen && ticks % 100 == 0) {
+            anotar("reconectando");
+            ConnectScreen.connect(new TitleScreen(), cliente, ServerAddress.parse("127.0.0.1:25590"),
+                    new ServerInfo("prueba", "127.0.0.1:25590", false), false);
+        }
     }
 
     private void leerFase() {
@@ -122,8 +142,44 @@ public class PruebaCliente implements ClientModInitializer {
                     cliente.player.networkHandler.sendChatCommand(orden.split(":", 2)[1]);
                 }
             }
+            case "pulsar" -> {
+                String texto = orden.split(":", 2)[1];
+                ClickableWidget w = Screens.getButtons(cliente.currentScreen).stream()
+                        .filter(b -> b.getMessage().getString().equals(texto)).findFirst().orElse(null);
+                clicEn(cliente, w, texto);
+            }
+            case "pulsar_ultimo" -> clicEn(cliente, Screens.getButtons(cliente.currentScreen).stream()
+                    .max((a, b) -> Integer.compare(a.getX() + a.getY(), b.getX() + b.getY())).orElse(null), "último");
+            case "fila" -> {
+                if (cliente.currentScreen instanceof VoiceChatScreenBase v) {
+                    int n = Integer.parseInt(orden.split(":", 2)[1]);
+                    clic(cliente, v.getGuiLeft() + 60, v.getGuiTop() + 16 + 36 * n + 18);
+                }
+            }
+            case "canales" -> {
+                ClientGroup mio = ClientManager.getPlayerStateManager().getGroup();
+                anotar("canales=" + ClientManager.getGroupManager().getGroups().stream()
+                        .map(g -> g.getName() + (g.getType() == de.maxhenkel.voicechat.api.Group.Type.OPEN ? "[publico]" : "[otro]"))
+                        .sorted().collect(Collectors.joining(",")) + " mio=" + (mio == null ? "ninguno" : mio.getName())
+                        + " pantalla=" + (cliente.currentScreen == null ? "ninguna" : cliente.currentScreen.getTitle().getString()));
+            }
             case "salir" -> cliente.scheduleStop();
             default -> anotar("orden desconocida: " + orden);
+        }
+    }
+
+    private static void clicEn(MinecraftClient cliente, ClickableWidget w, String texto) {
+        if (w == null) {
+            anotar("pulsar " + texto + ": NO ENCONTRADO");
+            return;
+        }
+        clic(cliente, w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0);
+    }
+
+    /** Clic izquierdo en la pantalla abierta, igual que si lo hiciera el jugador con el mouse. */
+    private static void clic(MinecraftClient cliente, double x, double y) {
+        if (cliente.currentScreen != null) {
+            anotar("clic -> " + cliente.currentScreen.mouseClicked(x, y, 0));
         }
     }
 }

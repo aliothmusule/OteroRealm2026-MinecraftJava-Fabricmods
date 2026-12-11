@@ -252,3 +252,9 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   en el chat; 3 horas: también en pantalla; 5 horas: título grande en rojo. Cada uno con su sonido de Minecraft (nada que descargar).
 * Es independiente de `LIMITE_HORAS`: con el límite en 0 nadie es expulsado. Antes el aviso de cada hora solo existía con el límite activo.
 * `LIMITE_EXENTOS` libra del límite, no de los avisos. Prueba: `python herramientas/probar_limite.py` (28 comprobaciones).
+
+## Canales de voz fijos (2026-12-10)
+* **Mod propio, solo servidor:** `mods-propios/otero-canales/`. Al iniciar crea en Simple Voice Chat los grupos de `servidor/config/otero_canales.txt`
+  (Canal 1 a 4), públicos y permanentes. Los jugadores no descargan nada: tecla V → Grupo → clic en el canal.
+* Motivo: Sound Physics Remastered tapa la voz en las cuevas. La voz entre miembros de un mismo grupo no lleva ese efecto y llega a cualquier distancia.
+* Prueba: `mods-propios/otero-altavoz/herramientas/prueba_canales.py`, con dos clientes reales y clics en los botones (19 comprobaciones).

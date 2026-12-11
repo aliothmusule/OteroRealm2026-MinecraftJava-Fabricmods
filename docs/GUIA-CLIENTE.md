@@ -30,7 +30,8 @@ deben usar el instalador de arriba con SKLauncher.
 ## Chat de voz
 
 - Por defecto: mantener **Bloq Mayús** para hablar. **V** abre el menú de voz (micrófono, activación por voz).
-- Solo se oye a quien esté cerca.
+- Solo se oye a quien esté cerca, salvo dentro de un canal.
+- **Canales:** **V** → **Grupo** → clic en un canal. Sus miembros se oyen a cualquier distancia y sin el efecto de cueva. Para salir: **V** → **Grupo** → botón de la puerta.
 - Icono de enchufe desconectado = la voz no llega al servidor: avise al administrador.
 - **Altavoz:** cuando un administrador lo usa, su voz se escucha en todo el servidor y en el chat aparece **[Altavoz]**. No hay que hacer nada.
 - Si Windows pregunta por el micrófono, permita el acceso.

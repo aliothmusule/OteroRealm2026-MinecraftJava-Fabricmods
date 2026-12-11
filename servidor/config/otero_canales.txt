@@ -1,0 +1,5 @@
+# Canales de voz fijos: un nombre por línea (hasta 24 letras). Se leen al iniciar el servidor.
+Canal 1
+Canal 2
+Canal 3
+Canal 4
