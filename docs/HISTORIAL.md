@@ -217,7 +217,7 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   siguiente medición (15 s) se le expulsa otra vez, hasta la jornada siguiente.
 * La jornada empieza a las `LIMITE_REINICIO` (06:00), no a medianoche. Cuenta el tiempo conectado (también el inactivo) desde `jugador_muestras`, así que
   se conserva al reiniciar el panel o el servidor. `LIMITE_EXENTOS`: jugadores sin límite. Lo aplica el panel: con el panel cerrado no hay límite.
-* Prueba: `python herramientas/probar_limite.py` (21 comprobaciones).
+* Prueba: `python herramientas/probar_limite.py`.
 
 ## Avisos en Discord y puerto ocupado al encender (2026-12-10)
 * `DISCORD_WEBHOOK` en `config.env` (vacío = sin avisos): el panel publica en el canal cuando el servidor abre, 10 minutos antes de cerrar o reiniciar,
@@ -246,3 +246,9 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * Comprobado en el servidor con `/reload`: todas las recetas de anillo dan `minecraft:chest` y ningún objeto se quedó sin receta. Los jugadores reciben las recetas
   al conectarse, sin descargar nada. Se usan sólo tablas (y no cofre + tabla) para que la sierra de Sawmill conserve sus atajos; las diferencias restantes
   (asientos y mesas de madera del End y del Nether) no llevan cofre: cambian con `/reload`.
+
+## Avisos de horas jugadas (2026-12-10)
+* `AVISO_HORAS=1,3,5` en `config.env` (vacío = sin avisos): al cumplir esas horas de juego en la jornada, el panel avisa solo a ese jugador. 1 hora: mensaje
+  en el chat; 3 horas: también en pantalla; 5 horas: título grande en rojo. Cada uno con su sonido de Minecraft (nada que descargar).
+* Es independiente de `LIMITE_HORAS`: con el límite en 0 nadie es expulsado. Antes el aviso de cada hora solo existía con el límite activo.
+* `LIMITE_EXENTOS` libra del límite, no de los avisos. Prueba: `python herramientas/probar_limite.py` (28 comprobaciones).
