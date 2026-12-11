@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "otero_canales",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Otero Canales",
-  "description": "Canales de voz públicos y permanentes para Simple Voice Chat. Solo servidor.",
+  "description": "Aviso al entrar o salir de un grupo de Simple Voice Chat y canales de voz fijos opcionales. Solo servidor.",
   "authors": ["Otero Realm"],
   "license": "MIT",
   "environment": "server",

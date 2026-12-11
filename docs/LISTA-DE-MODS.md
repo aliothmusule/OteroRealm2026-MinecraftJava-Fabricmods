@@ -262,7 +262,7 @@ Generada automáticamente de los jars (`python herramientas/listar_mods.py <carp
 | Simple Discord Rich Presence | 4.0.3-build.40+mc1.20.1 | solo cliente |
 | Simple Voice Chat ★ | 1.20.1-2.6.22 | servidor + cliente |
 | Otero Altavoz ★ (propio) | 1.0.0 | servidor + cliente (botón solo OP) |
-| Otero Canales ★ (propio) | 1.0.0 | solo servidor |
+| Otero Canales ★ (propio) | 1.1.0 | solo servidor |
 | Sound Physics Remastered | 1.20.1-1.5.1 | servidor + cliente |
 | Stylish Effects | 8.0.2 | solo cliente |
 | Subtle Effects | 1.13.2 | servidor + cliente |

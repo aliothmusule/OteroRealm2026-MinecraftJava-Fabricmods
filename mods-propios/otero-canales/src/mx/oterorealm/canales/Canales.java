@@ -15,18 +15,20 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Plugin de Simple Voice Chat (API oficial), solo servidor: al arrancar la voz crea los canales de config/otero_canales.txt
- * como grupos públicos y permanentes (no se borran al quedarse vacíos). Los jugadores no necesitan este mod.
+ * Plugin de Simple Voice Chat (API oficial), solo servidor. Los jugadores no necesitan este mod.
+ * - Al arrancar la voz crea los canales de config/otero_canales.txt como grupos públicos y permanentes (no se borran al quedarse
+ *   vacíos). Por defecto la lista está vacía.
+ * - Avisos: suena un aviso corto cuando alguien entra o sale de un grupo (ver {@link Avisos}).
  */
 public class Canales implements VoicechatPlugin {
+    private final Avisos avisos = new Avisos();
+
     static final Path ARCHIVO = Path.of("config", "otero_canales.txt");
     static final int MAX_NOMBRE = 24;   // límite de Simple Voice Chat
     static final String INICIAL = """
-            # Canales de voz fijos: un nombre por línea (hasta 24 letras). Se leen al iniciar el servidor.
-            Canal 1
-            Canal 2
-            Canal 3
-            Canal 4
+            # Canales de voz fijos: un nombre por línea (hasta 24 letras), sin el # del inicio. Se leen al iniciar el servidor.
+            # Canal 1
+            # Canal 2
             """;
 
     @Override
@@ -37,6 +39,7 @@ public class Canales implements VoicechatPlugin {
     @Override
     public void registerEvents(EventRegistration registro) {
         registro.registerEvent(VoicechatServerStartedEvent.class, evento -> crear(evento.getVoicechat()));
+        avisos.registrar(registro);
     }
 
     private static void crear(VoicechatServerApi api) {
