@@ -258,3 +258,10 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   (Canal 1 a 4), públicos y permanentes. Los jugadores no descargan nada: tecla V → Grupo → clic en el canal.
 * Motivo: Sound Physics Remastered tapa la voz en las cuevas. La voz entre miembros de un mismo grupo no lleva ese efecto y llega a cualquier distancia.
 * Prueba: `mods-propios/otero-altavoz/herramientas/prueba_canales.py`, con dos clientes reales y clics en los botones (19 comprobaciones).
+
+## Aviso al entrar o salir de un grupo de voz (2026-12-11)
+* `otero-canales` 1.1.0: cuando alguien entra o sale de un grupo de Simple Voice Chat (o se desconecta estando dentro), los del grupo y esa persona
+  oyen dos notas cortas, como en Discord: suben al entrar y bajan al salir. Va por el propio chat de voz (los jugadores no descargan nada) y tiene
+  volumen propio, **Avisos de grupo**, en los ajustes de volumen del chat de voz. Sirve para cualquier grupo, también los que crean los jugadores.
+* Los canales fijos quedan apagados: la lista de `servidor/config/otero_canales.txt` va vacía (se reactivan quitando el `#` de un nombre).
+* Prueba: `mods-propios/otero-altavoz/herramientas/prueba_avisos.py`, con dos clientes reales y clics en los botones.
