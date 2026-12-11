@@ -13,7 +13,7 @@ public class Upnp {
                         "urn:schemas-upnp-org:device:InternetGatewayDevice:2", "upnp:rootdevice"};
         for (String st : sts) {
             String msg = "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: " + st + "\r\n\r\n";
-            try (DatagramSocket s = new DatagramSocket()) {
+            try (DatagramSocket s = new DatagramSocket(new InetSocketAddress(ipSalida(), 0))) {
                 s.setSoTimeout(2500);
                 byte[] b = msg.getBytes(StandardCharsets.US_ASCII);
                 s.send(new DatagramPacket(b, b.length, InetAddress.getByName("239.255.255.250"), 1900));
@@ -23,11 +23,23 @@ public class Upnp {
                     try { s.receive(r); } catch (SocketTimeoutException e) { break; }
                     String resp = new String(r.getData(), 0, r.getLength(), StandardCharsets.US_ASCII);
                     Matcher m = Pattern.compile("(?im)^location:\\s*(\\S+)").matcher(resp);
-                    if (m.find() && leerDescriptor(m.group(1))) return true;
+                    try {
+                        if (m.find() && leerDescriptor(m.group(1))) return true;
+                    } catch (Exception e) { /* otro aparato (tele, etc.): seguir escuchando */ }
                 }
             } catch (IOException e) { /* probar el siguiente ST */ }
         }
         return false;
+    }
+
+    /** IP de esta PC en la red que sale a internet (Wi-Fi o cable), para no buscar el router por un adaptador virtual. */
+    static InetAddress ipSalida() {
+        try (DatagramSocket s = new DatagramSocket()) {
+            s.connect(InetAddress.getByName("8.8.8.8"), 53);
+            InetAddress ip = s.getLocalAddress();
+            if (ip != null && !ip.isAnyLocalAddress()) return ip;
+        } catch (IOException e) { /* sin ruta: usar la de siempre */ }
+        try { return InetAddress.getByName("0.0.0.0"); } catch (UnknownHostException e) { return null; }
     }
 
     static boolean leerDescriptor(String loc) throws Exception {
