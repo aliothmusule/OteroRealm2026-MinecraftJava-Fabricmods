@@ -126,43 +126,88 @@ def clave_rcon():
         return None
 
 
-def rcon(cmd, timeout=8):
-    """Ejecuta un comando en la consola del servidor. Devuelve (texto, ms)."""
+RC = dict(s=None, id=10)
+RC_LOCK = threading.Lock()
+
+
+def _rc_cerrar():
+    try:
+        RC['s'] and RC['s'].close()
+    except OSError:
+        pass
+    RC['s'] = None
+
+
+def _rc_paquete(s, i, t, body):
+    b = body.encode('utf-8')
+    s.sendall(struct.pack('<iii', 10 + len(b), i, t) + b + b'\x00\x00')
+
+
+def _rc_leer(s):
+    def exacto(n):
+        d = b''
+        while len(d) < n:
+            x = s.recv(n - len(d))
+            if not x:
+                raise ConnectionResetError('RCON cerrado por el servidor')
+            d += x
+        return d
+    n = struct.unpack('<i', exacto(4))[0]
+    body = exacto(n)
+    return struct.unpack('<i', body[:4])[0], body[8:-2].decode('utf-8', 'replace')
+
+
+def _rc_conectar(timeout):
     clave = clave_rcon()
     if not clave:
         raise RuntimeError('No hay clave RCON (.rcon-pass): inicia el servidor con iniciar.sh')
     s = socket.create_connection(('127.0.0.1', RCON_PUERTO), timeout)
     try:
-        def enviar(i, t, body):
-            b = body.encode('utf-8')
-            s.sendall(struct.pack('<iii', 10 + len(b), i, t) + b + b'\x00\x00')
-
-        def recibir():
-            raw = b''
-            while len(raw) < 4:
-                raw += s.recv(4 - len(raw))
-            n = struct.unpack('<i', raw)[0]
-            body = b''
-            while len(body) < n:
-                body += s.recv(n - len(body))
-            return struct.unpack('<ii', body[:8]), body[8:-2].decode('utf-8', 'replace')
-        enviar(1, 3, clave)
-        (rid, _), _ = recibir()
-        if rid == -1:
+        _rc_paquete(s, 1, 3, clave)
+        if _rc_leer(s)[0] == -1:
             raise RuntimeError('RCON: clave incorrecta')
-        t0 = time.perf_counter()
-        enviar(2, 2, cmd)
-        _, txt = recibir()
-        while len(txt) >= 3900:        # RCON parte las respuestas largas en paquetes de 4096 bytes
-            s.settimeout(0.8)
-            try:
-                _, mas = recibir()
-            except Exception:
-                break
-            txt += mas
-        return re.sub('\u00a7.', '', txt), (time.perf_counter() - t0) * 1000
-    finally:
+    except Exception:
         s.close()
+        raise
+    RC['s'] = s
+
+
+def rcon(cmd, timeout=8):
+    """Ejecuta un comando en la consola del servidor. Devuelve (texto, ms).
+    Usa UNA conexión que se queda abierta (antes era una por comando y cada una dejaba 2 líneas "Thread RCON Client" en el log).
+    Tras el comando manda un paquete marcador: su respuesta indica que ya llegaron todas las partes de una respuesta larga."""
+    with RC_LOCK:
+        for intento in (1, 2):
+            nuevo = RC['s'] is None
+            try:
+                if nuevo:
+                    _rc_conectar(timeout)
+                s = RC['s']; s.settimeout(timeout)
+                RC['id'] = RC['id'] % 1000000 + 2; idc, idm = RC['id'], RC['id'] + 1
+                t0 = time.perf_counter()
+                _rc_paquete(s, idc, 2, cmd)
+                rid, txt = _rc_leer(s)
+                ms = (time.perf_counter() - t0) * 1000
+                if rid != idc:
+                    raise ConnectionResetError('RCON desfasado')
+                partes = [txt]
+                if len(txt.encode('utf-8')) >= 3000:
+                    # respuesta larga en varias partes: el marcador (tipo desconocido) se contesta después de la última.
+                    # Se manda hasta aquí porque el servidor lee un solo paquete por lectura y perdería uno pegado al comando.
+                    _rc_paquete(s, idm, 0, '')
+                    while True:
+                        rid, txt = _rc_leer(s)
+                        if rid == idm:
+                            break
+                        partes.append(txt)
+                return re.sub('\u00a7.', '', ''.join(partes)), ms
+            except RuntimeError:
+                _rc_cerrar(); raise
+            except (OSError, struct.error):
+                _rc_cerrar()
+                # conexión vieja que el servidor ya había cerrado (p. ej. tras reiniciar): se reintenta una vez con una nueva
+                if nuevo or intento == 2 or cmd.strip().lower().startswith('stop'):
+                    raise
 
 
 # ============ metricas del sistema (sin subprocesos pesados) ============
@@ -311,14 +356,26 @@ def leer_log():
         LG['pos'] = f.tell()
 
 
+RUIDO_LOG = ('Thread RCON Client',)   # conexiones RCON (panel, scripts): llenaban la consola y no dicen nada
+FILTROS_LOG = {
+    '@chat': re.compile(r'\]: (\[Not Secure\] )?<[^>]+> '),                  # <Jugador> mensaje
+    '@comandos': re.compile(r'\]: \[Comando\] |Server thread/INFO\]: \[[A-Za-z0-9_]{3,16}: '),   # otero-registro y comandos de admin
+}
+
+
 def cola_log(n=150, filtro=''):
+    """Últimas n líneas del log, sin el ruido de RCON. filtro: texto a buscar, o @chat / @comandos (buscan más atrás)."""
+    patron = FILTROS_LOG.get(filtro)
     try:
         with open(LOG, 'rb') as f:
-            f.seek(0, 2); tam = f.tell(); f.seek(max(0, tam - 200000))
+            f.seek(0, 2); tam = f.tell(); f.seek(max(0, tam - (2000000 if patron else 200000)))
             lineas = f.read().decode('utf-8', 'replace').splitlines()
     except OSError:
         return []
-    if filtro:
+    lineas = [l for l in lineas if not any(r in l for r in RUIDO_LOG)]
+    if patron:
+        lineas = [l for l in lineas if patron.search(l)]
+    elif filtro:
         lineas = [l for l in lineas if filtro in l]
     return lineas[-n:]
 

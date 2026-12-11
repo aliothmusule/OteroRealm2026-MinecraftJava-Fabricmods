@@ -272,3 +272,10 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
 * **Nombre fijo:** `scripts/ddns_porkbun.py`. Con `DDNS_DOMINIO`, `DDNS_SUBDOMINIO`, `PORKBUN_API_KEY` y `PORKBUN_SECRET_KEY` en `config.env`,
   el panel revisa la IP pública cada 5 minutos (por IPv4) y actualiza el registro A en Porkbun si cambió. `config.env` se relee en cada revisión.
   Prueba manual: `python scripts/ddns_porkbun.py`. La voz no necesita cambios (`voice_host` vacío = usa la misma dirección que el juego).
+
+## Consola del panel: chat, comandos y sin ruido de RCON (2026-12-11)
+* **RCON:** el panel abría una conexión por cada consulta (cada 10 s) y cada una dejaba 2 líneas "Thread RCON Client" en el log
+  (1,770 de 4,782 líneas). Ahora usa una sola conexión que se queda abierta y se reconecta sola; la consola del panel además oculta esas líneas.
+* **Filtros nuevos** en la consola del panel: **Chat** (`<Jugador> mensaje`) y **Comandos**.
+* **`otero-registro`** (mod propio, solo servidor): anota cada comando que escribe un jugador (`[Comando] Jugador: /tpa Amigo`), sin el texto de
+  mensajes privados ni contraseñas. Prueba: `mods-propios/otero-altavoz/herramientas/prueba_registro.py`.
