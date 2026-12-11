@@ -265,3 +265,10 @@ Se regenera con `python herramientas/crear_guia_pdf.py` (requiere `pip install r
   volumen propio, **Avisos de grupo**, en los ajustes de volumen del chat de voz. Sirve para cualquier grupo, también los que crean los jugadores.
 * Los canales fijos quedan apagados: la lista de `servidor/config/otero_canales.txt` va vacía (se reactivan quitando el `#` de un nombre).
 * Prueba: `mods-propios/otero-altavoz/herramientas/prueba_avisos.py`, con dos clientes reales y clics en los botones.
+
+## Conexión: UPnP corregido y nombre fijo con Porkbun (2026-12-11)
+* **UPnP:** `Upnp.java` buscaba el router sin fijar el adaptador y se rendía si otro aparato (una TV) respondía primero; desde el 8 de diciembre
+  el panel marcaba "con errores". Al reconectarse el módem cambió la IP pública y se perdió la apertura de puertos. Corregido (PR #77).
+* **Nombre fijo:** `scripts/ddns_porkbun.py`. Con `DDNS_DOMINIO`, `DDNS_SUBDOMINIO`, `PORKBUN_API_KEY` y `PORKBUN_SECRET_KEY` en `config.env`,
+  el panel revisa la IP pública cada 5 minutos (por IPv4) y actualiza el registro A en Porkbun si cambió. `config.env` se relee en cada revisión.
+  Prueba manual: `python scripts/ddns_porkbun.py`. La voz no necesita cambios (`voice_host` vacío = usa la misma dirección que el juego).

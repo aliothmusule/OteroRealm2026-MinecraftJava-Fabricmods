@@ -19,6 +19,7 @@ import actividad
 import avisos_discord
 import control
 import datos
+import ddns_porkbun
 import energia
 import limite
 import respaldos
@@ -421,6 +422,31 @@ def upnp_segun_servidor(up):
     threading.Thread(target=correr, daemon=True).start()
 
 
+DDNS = dict(t=0.0, ip=None, error='')
+
+
+def ddns_revisar():
+    """Nombre fijo (Porkbun): cada 5 min revisa la IP pública y, si cambió, actualiza el registro DNS. Sin claves en config.env no hace nada."""
+    if time.time() - DDNS['t'] < 300:
+        return
+    DDNS['t'] = time.time()
+    cfg = leer_cfg()   # se relee: las claves se pueden poner con el panel abierto
+    if ddns_porkbun.config(cfg) is None:
+        return
+
+    def correr():
+        try:
+            ip, texto = ddns_porkbun.actualizar(cfg, DDNS['ip'])
+            if 'actualizado' in texto or (DDNS['ip'] is None and DDNS['error']):
+                DB.evento('INFO', 'Nombre fijo: ' + texto)   # la IP cambió, o volvió a funcionar tras un error
+            DDNS['ip'], DDNS['error'] = ip, ''
+        except Exception as e:
+            if str(e) != DDNS['error']:
+                DB.evento('AVISO', 'Nombre fijo: no se pudo actualizar (%s)' % str(e)[:150])
+            DDNS['error'] = str(e)
+    threading.Thread(target=correr, daemon=True).start()
+
+
 def panel_activo():
     try:
         socket.create_connection(('127.0.0.1', args.puerto), 1).close()
@@ -455,6 +481,7 @@ def bucle():
         try:
             muestra(n)
             upnp_segun_servidor(actual.get('up'))
+            ddns_revisar()
             if DIS is not None:
                 avisar_discord()
             if ENE is not None:
