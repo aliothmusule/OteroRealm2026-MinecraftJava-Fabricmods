@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "otero_tab",
+  "version": "${version}",
+  "name": "Otero Tab",
+  "description": "Lista de jugadores (Tab) de Otero Realm: título, horas jugadas, ping, corazones y estado de cada jugador. Solo servidor.",
+  "authors": ["Otero Realm"],
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["mx.oterorealm.tab.OteroTab"]
+  },
+  "mixins": ["otero_tab.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.14.19",
+    "minecraft": "~1.20.1",
+    "fabric-api": "*"
+  }
+}
