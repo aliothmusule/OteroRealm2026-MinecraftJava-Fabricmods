@@ -67,6 +67,7 @@ public class OteroTab implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Cifrado.cargar(FabricLoader.getInstance().getConfigDir().resolve("otero-tab"));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             consejos = leerConsejos();
             prepararCorazones(server);

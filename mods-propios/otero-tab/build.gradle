@@ -23,6 +23,10 @@ test {
     testLogging { events 'passed', 'failed'; exceptionFormat 'full' }
 }
 
+loom {
+    accessWidenerPath = file('src/main/resources/otero_tab.accesswidener')
+}
+
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
