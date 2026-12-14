@@ -55,7 +55,7 @@ public class OteroTab implements ModInitializer {
         "# Un consejo por renglón. Cambian cada 20 segundos en la parte de abajo de la lista (Tab).",
         "# Las palabras que empiezan con / salen en amarillo. Los renglones con # no se muestran.",
         "Usa /tpa y el nombre de alguien para pedir ir con esa persona",
-        "Guarda tu casa con /home set y un nombre; regresa con /home tp y ese nombre",
+        "Guarda tu casa con /sethome y un nombre; regresa con /home y ese nombre (cada 30 min)",
         "Con /back regresas a donde estabas antes de teletransportarte",
         "Reclama tu terreno para que nadie rompa lo tuyo (mira la GUIA-PROTECCION)",
         "Las waystones te llevan a las otras waystones que ya descubriste",
