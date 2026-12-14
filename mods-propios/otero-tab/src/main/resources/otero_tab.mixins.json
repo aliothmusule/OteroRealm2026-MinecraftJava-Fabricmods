@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "mx.oterorealm.tab.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "server": [
+    "ServerPlayerEntityMixin",
+    "ServerLoginNetworkHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
