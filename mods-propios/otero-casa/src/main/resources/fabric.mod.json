@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "otero_casa",
+  "version": "${version}",
+  "name": "Otero Casa",
+  "description": "/sethome y /home nombre sobre las casas de Essential Commands, con 2 s de espera y 30 min entre usos. Solo servidor.",
+  "authors": ["Otero Realm"],
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["mx.oterorealm.casa.OteroCasa"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.19",
+    "minecraft": "~1.20.1",
+    "fabric-api": "*",
+    "essential_commands": "*"
+  }
+}

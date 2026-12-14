@@ -1,0 +1,39 @@
+// Otero Casa: /sethome y /home nombre con 2 s de espera y 30 min entre usos (sobre Essential Commands). Solo servidor.
+// Compilar: ./construir.sh  (gradle build con el Java 17 del servidor). El .jar queda en build/libs/.
+plugins {
+    id 'fabric-loom' version '1.6-SNAPSHOT'
+}
+
+version = '1.0.0'
+group = 'mx.oterorealm'
+base { archivesName = 'otero-casa-1.20.1' }
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.20.1'
+    mappings 'net.fabricmc:yarn:1.20.1+build.10:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.15.11'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed'; exceptionFormat 'full' }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 17
+    it.options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
