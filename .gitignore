@@ -96,3 +96,7 @@ mods-propios/*/build/
 mods-propios/*/.gradle/
 mods-propios/*/run/
 mods-propios/*/prueba-servidor/
+
+# ===== Datos de ejecucion de mods propios (nombres / UUID de jugadores) =====
+servidor/config/otero-tab/sin-cifrado.txt
+servidor/config/otero-casa/esperas.txt
