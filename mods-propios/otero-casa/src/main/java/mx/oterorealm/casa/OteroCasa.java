@@ -4,6 +4,8 @@ import static net.minecraft.server.command.CommandManager.argument;
 import static net.minecraft.server.command.CommandManager.literal;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.util.function.Predicate;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -100,7 +102,7 @@ public class OteroCasa implements ModInitializer {
             .then(nombreCorto));
 
         var sethomeNombre = argument("nombre", StringArgumentType.word())
-            .executes(c -> ejecutar(c.getSource(), "home set " + StringArgumentType.escapeIfRequired(StringArgumentType.getString(c, "nombre"))));
+            .executes(c -> interno(c.getSource(), "home set " + StringArgumentType.escapeIfRequired(StringArgumentType.getString(c, "nombre"))));
         d.register(literal("sethome")
             .executes(c -> {
                 c.getSource().sendError(Text.literal("Escribe un nombre para tu casa, por ejemplo: /sethome casa"));
@@ -108,8 +110,35 @@ public class OteroCasa implements ModInitializer {
             })
             .then(sethomeNombre));
 
+        // /home set y /home tp quedan solo para uso interno (los usan /sethome y /home nombre) y la consola.
+        ocultar(home.getChild("set"));
+        ocultar(home.getChild("tp"));
+
         for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) s.getCommandManager().sendCommandTree(p);
         LOG.info("Otero Casa: /sethome y /home listos ({} s de espera, {} min entre usos)", esperaSegundos, enfriamientoMin);
+    }
+
+    /** Requisito que solo deja pasar a la consola y a nuestras llamadas internas (los jugadores no ven el comando). */
+    private final class SoloInterno implements Predicate<ServerCommandSource> {
+        final Predicate<ServerCommandSource> antes;
+        SoloInterno(Predicate<ServerCommandSource> antes) { this.antes = antes; }
+        @Override
+        public boolean test(ServerCommandSource s) {
+            ServerPlayerEntity p = s.getPlayer();
+            return antes.test(s) && (p == null || pasar.contains(p.getUuid()));
+        }
+    }
+
+    /** Cambia el requisito del nodo (Brigadier no trae forma pública de hacerlo). Si falla, el comando queda visible. */
+    private void ocultar(CommandNode<ServerCommandSource> nodo) {
+        if (nodo == null || nodo.getRequirement() instanceof SoloInterno) return;
+        try {
+            Field f = CommandNode.class.getDeclaredField("requirement");
+            f.setAccessible(true);
+            f.set(nodo, new SoloInterno(nodo.getRequirement()));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.warn("Otero Casa: no pude ocultar /home {} (sigue visible)", nodo.getName(), e);
+        }
     }
 
     /** Ejecutor de "/home tp home_name": si es nuestra llamada interna pasa directo a Essential Commands; si no, espera. */
@@ -151,13 +180,7 @@ public class OteroCasa implements ModInitializer {
             it.remove();
             ServerPlayerEntity p = s.getPlayerManager().getPlayer(e.getKey());
             if (p == null || !p.isAlive()) continue;
-            int r;
-            pasar.add(p.getUuid());
-            try {
-                r = ejecutar(p.getCommandSource(), "home tp " + StringArgumentType.escapeIfRequired(e.getValue().casa()));
-            } finally {
-                pasar.remove(p.getUuid());
-            }
+            int r = interno(p.getCommandSource(), "home tp " + StringArgumentType.escapeIfRequired(e.getValue().casa()));
             if (r > 0 && !exento(p)) {
                 listoEn.put(p.getUuid(), System.currentTimeMillis() + enfriamientoMin * 60_000L);
                 guardarEsperas();
@@ -166,8 +189,15 @@ public class OteroCasa implements ModInitializer {
         }
     }
 
-    private static int ejecutar(ServerCommandSource fuente, String comando) {
-        return fuente.getServer().getCommandManager().executeWithPrefix(fuente, comando);
+    /** Ejecuta un comando oculto de Essential Commands como el jugador (o la consola). */
+    private int interno(ServerCommandSource fuente, String comando) {
+        ServerPlayerEntity p = fuente.getPlayer();
+        if (p != null) pasar.add(p.getUuid());
+        try {
+            return fuente.getServer().getCommandManager().executeWithPrefix(fuente, comando);
+        } finally {
+            if (p != null) pasar.remove(p.getUuid());
+        }
     }
 
     private boolean exento(ServerPlayerEntity p) {
