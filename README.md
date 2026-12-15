@@ -63,7 +63,7 @@ Guía completa: [`docs/GUIA-SERVIDOR.md`](docs/GUIA-SERVIDOR.md).
 2. Doble clic en `INSTALAR-CLIENTE.bat` y esperar el mensaje **LISTO**.
 3. Abrir el launcher, elegir el perfil **Otero Realm Java Edition 2026** y entrar por *Multijugador*.
 
-Guía completa: [`docs/GUIA-CLIENTE.md`](docs/GUIA-CLIENTE.md) · Versión ilustrada: `GUIA-PASO-A-PASO.pdf` (se regenera con `python herramientas/crear_guia_pdf.py`). Protección de terreno, cofres y puertas: [`docs/GUIA-PROTECCION.pdf`](docs/GUIA-PROTECCION.pdf) (`python herramientas/crear_guia_proteccion_pdf.py`).
+Guía completa: [`docs/GUIA-CLIENTE.md`](docs/GUIA-CLIENTE.md) · Versión ilustrada: `GUIA-PASO-A-PASO.pdf` (se regenera con `python herramientas/crear_guia_pdf.py`). Protección de terreno, cofres y puertas: [`docs/GUIA-PROTECCION.pdf`](docs/GUIA-PROTECCION.pdf) (`python herramientas/crear_guia_proteccion_pdf.py`). Aviones, corazones de cristal y accesorios: [`docs/GUIA-AVIONES.pdf`](docs/GUIA-AVIONES.pdf), [`docs/GUIA-CORAZONES.pdf`](docs/GUIA-CORAZONES.pdf) y [`docs/GUIA-ACCESORIOS.pdf`](docs/GUIA-ACCESORIOS.pdf) (`python herramientas/crear_guias_aventura_pdf.py`).
 
 > Los paquetes (`OteroRealm2026-Amigos.zip`, `-Servidor.zip` y `.mrpack`) se publican en la sección **Releases**, no dentro del repositorio.
 
