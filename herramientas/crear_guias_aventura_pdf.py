@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Genera tres guías para jugadores:
-  - docs/GUIA-AVIONES.pdf      (Immersive Aircraft: piezas, vehículos, vuelo, mejoras y armas)
-  - docs/GUIA-CORAZONES.pdf    (Heart Crystals: cómo subir la vida máxima y el límite del servidor)
-  - docs/GUIA-ACCESORIOS.pdf   (Accessories/Trinkets: ranuras y catálogo de todos los accesorios instalados)
+"""Genera tres guías para jugadores con el formato de instructivo de Otero Realm (el mismo de la guía de instalación OR-GU-001):
+  - docs/GUIA-AVIONES.pdf      OR-GU-002  Immersive Aircraft: piezas, vehículos, vuelo, mejoras y armas
+  - docs/GUIA-CORAZONES.pdf    OR-GU-003  Heart Crystals: vida máxima, límite del servidor y obtención
+  - docs/GUIA-ACCESORIOS.pdf   OR-GU-004  Accessories/Trinkets: equipar, ranuras y catálogo de todos los accesorios
 Cada PDF se copia también a cliente/.
 
 Recetas, valores y nombres: leídos de los .jar y de la configuración del servidor, no de memoria.
@@ -19,24 +19,23 @@ import zipfile
 from PIL import Image
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.utils import ImageReader
-from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame, KeepTogether, PageBreak, PageTemplate, Paragraph, Spacer, Table,
-                                TableStyle)
+from reportlab.pdfgen import canvas as cv
+from reportlab.platypus import (CondPageBreak, Flowable, Frame, KeepTogether, NextPageTemplate, PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle)
+from reportlab.platypus.tableofcontents import TableOfContents
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from crear_guia_mods_pdf import (DARK, DARK2, DIRT, DIRT2, DIRT3, GOLD, GRASS, GRASS2, GRASS3, LAPIS, MUTE, PANEL, PURP, RED, STONE, STONE2,  # noqa: E402
-                                 STONE3, S, Banner, Numerado, P, baldosas, ficha, lista, panel_mc, pixel_text, pixel_w)
-from crear_guia_proteccion_pdf import Tecla, comando, lado_a_lado, pasos, slot  # noqa: E402
+from crear_guia_pdf import BLUE, BOT, INK, LINE, LOGO, MUTE, MX, NAVY, SOFT, TEAL, TOP, S, Doc, P, aviso, pasos, tabla  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = letter
-MX = 44
 AN = W - 2 * MX
+FECHA, VERSION = '15 de diciembre de 2026', '1.0'
 CACHE = os.path.join(RAIZ, 'herramientas', '.cache', 'texturas')
 URL_MC = 'https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.20.1/assets/minecraft/textures/'
 AVIONES_JAR = 'immersive_aircraft-1.5.0+1.20.1-fabric.jar'
-NARANJA = HexColor('#c8641e')
-CIELO = HexColor('#3a8fd6')
+S['li'] = ParagraphStyle('li', parent=S['tab'], leftIndent=10, bulletIndent=0, spaceAfter=3)
 
 
 # ------------------------------------------------------------------ fuentes de datos ------------------------------------------------------------------
@@ -74,9 +73,9 @@ def receta(ns, nombre):
     return json.loads(leer('data/%s/recipes/%s.json' % (ns, nombre)))
 
 
-def config_json(nombre):
+def config_txt(nombre):
     with open(os.path.join(CONFIG, nombre), encoding='utf-8') as f:
-        return json.load(f)
+        return f.read()
 
 
 # ------------------------------------------------------------------ texturas ------------------------------------------------------------------
@@ -89,28 +88,18 @@ def _mc(ruta):
     return Image.open(destino).convert('RGBA')
 
 
-def _cuadrada(img):
-    w, h = img.size
-    return img.crop((0, 0, w, w)) if h > w else img
-
-
 def _cofre(base):
     o = Image.new('RGBA', (16, 16))
     o.alpha_composite(base.crop((14, 14, 28, 19)), (1, 2)); o.alpha_composite(base.crop((14, 33, 28, 43)), (1, 7))
     o.alpha_composite(base.crop((1, 1, 3, 5)), (7, 5)); return o
 
 
-VANILLA = {  # id de Minecraft -> textura (o función)
-    'iron_ingot': 'item/iron_ingot.png', 'copper_ingot': 'item/copper_ingot.png', 'gold_ingot': 'item/gold_ingot.png', 'gold_nugget': 'item/gold_nugget.png',
-    'netherite_ingot': 'item/netherite_ingot.png', 'string': 'item/string.png', 'slime_ball': 'item/slime_ball.png', 'brick': 'item/brick.png',
-    'coal': 'item/coal.png', 'magma_cream': 'item/magma_cream.png', 'blaze_rod': 'item/blaze_rod.png', 'nether_brick': 'item/nether_brick.png',
-    'bamboo': 'item/bamboo.png', 'compass': 'item/compass_16.png', 'clock': 'item/clock_00.png', 'comparator': 'item/comparator.png',
-    'tripwire_hook': 'item/tripwire_hook.png', 'crossbow': 'item/crossbow_standby.png', 'spyglass': 'item/spyglass.png', 'elytra': 'item/elytra.png',
-    'totem_of_undying': 'item/totem_of_undying.png', 'arrow': 'item/arrow.png', 'gunpowder': 'item/gunpowder.png', 'firework_rocket': 'item/firework_rocket.png',
+VANILLA = {  # id de Minecraft -> textura
+    'compass': 'item/compass_16.png', 'clock': 'item/clock_00.png', 'crossbow': 'item/crossbow_standby.png',
     'lever': 'block/lever.png', 'glass_pane': 'block/glass.png', 'furnace': 'block/furnace_front.png', 'blast_furnace': 'block/blast_furnace_front.png',
     'cobblestone': 'block/cobblestone.png', 'piston': 'block/piston_top.png', 'white_carpet': 'block/white_wool.png', 'bamboo_block': 'block/bamboo_block.png',
     'note_block': 'block/note_block.png', 'redstone_lamp': 'block/redstone_lamp.png', 'dispenser': 'block/dispenser_front.png', 'tnt': 'block/tnt_side.png',
-    'oak_log': 'block/oak_log.png', 'red_wool': 'block/red_wool.png', 'shulker_box': 'block/shulker_box.png',
+    'oak_log': 'block/oak_log.png', 'shulker_box': 'block/shulker_box.png',
 }
 ETIQUETAS = {'#minecraft:logs': 'minecraft:oak_log'}
 _ICO = {}
@@ -135,6 +124,8 @@ def _textura_modelo(ns, ruta, prof=0):
 
 def icono(item):
     """Imagen 16x16 de un objeto, o None si no se encuentra."""
+    if not item:
+        return None
     item = ETIQUETAS.get(item, item)
     if item in _ICO:
         return _ICO[item]
@@ -142,8 +133,10 @@ def icono(item):
     img = None
     try:
         if ns == 'minecraft':
-            img = _cofre(_mc('entity/chest/normal.png')) if p == 'chest' else (
-                _cofre(_mc('entity/chest/ender.png')) if p == 'ender_chest' else _mc(VANILLA.get(p, 'item/%s.png' % p)))
+            if p in ('chest', 'ender_chest'):
+                img = _cofre(_mc('entity/chest/%s.png' % ('normal' if p == 'chest' else 'ender')))
+            else:
+                img = _mc(VANILLA.get(p, 'item/%s.png' % p))
         else:
             t = _textura_modelo(ns, 'item/' + p)
             if t:
@@ -154,8 +147,10 @@ def icono(item):
                     img = Image.open(io.BytesIO(leer(ruta))).convert('RGBA')
     except Exception:  # textura faltante o sin red: se dibuja la ranura vacía
         img = None
-    _ICO[item] = _cuadrada(img) if img else None
-    return _ICO[item]
+    if img is not None and img.size[1] > img.size[0]:
+        img = img.crop((0, 0, img.size[0], img.size[0]))
+    _ICO[item] = img
+    return img
 
 
 def dibujar(c, img, x, y, lado):
@@ -164,6 +159,12 @@ def dibujar(c, img, x, y, lado):
 
 
 # ------------------------------------------------------------------ figuras ------------------------------------------------------------------
+def ranura(c, x, y, s):
+    c.setFillColor(HexColor('#373737')); c.rect(x, y, s, s, fill=1, stroke=0)
+    c.setFillColor(white); c.rect(x + 1.4, y, s - 1.4, s - 1.4, fill=1, stroke=0)
+    c.setFillColor(HexColor('#8b8b8b')); c.rect(x + 1.4, y + 1.4, s - 2.8, s - 2.8, fill=1, stroke=0)
+
+
 def _id(v):
     if isinstance(v, list):
         v = v[0]
@@ -171,8 +172,8 @@ def _id(v):
 
 
 class Receta(Flowable):
-    """Mesa de trabajo 3x3 con flecha y resultado, a partir de una receta del .jar."""
-    S = 28
+    """Cuadrícula 3x3 de la mesa de trabajo, flecha y resultado, a partir de una receta del .jar."""
+    S = 26
 
     def __init__(self, r):
         super().__init__()
@@ -189,51 +190,47 @@ class Receta(Flowable):
         res = r['result']
         self.res = res['item'] if isinstance(res, dict) else res
         self.n = res.get('count', 1) if isinstance(res, dict) else 1
-        self.w, self.h = 3 * self.S + 100 + 12, 3 * self.S + 16
+        self.w, self.h = 3 * self.S + 96 + 12, 3 * self.S + 14
 
     def wrap(self, aw, ah):
         return self.w, self.h
 
     def draw(self):
         c, s = self.canv, self.S
-        panel_mc(c, 0, 0, self.w, self.h, PANEL)
-        x0, y0 = 8, 8
+        c.setFillColor(SOFT); c.setStrokeColor(LINE); c.roundRect(0, 0, self.w, self.h, 4, fill=1, stroke=1)
+        x0, y0 = 7, 7
         for i in range(3):
             for j in range(3):
                 x, y = x0 + j * s, y0 + (2 - i) * s
-                slot(c, x, y, s)
+                ranura(c, x, y, s)
                 if self.celdas[i][j]:
                     dibujar(c, icono(self.celdas[i][j]), x + 4, y + 4, s - 8)
         ax, ay = x0 + 3 * s + 10, y0 + 1.5 * s
-        c.setFillColor(HexColor('#8b8b8b')); c.rect(ax, ay - 4, 22, 8, fill=1, stroke=0)
-        p = c.beginPath(); p.moveTo(ax + 20, ay - 11); p.lineTo(ax + 34, ay); p.lineTo(ax + 20, ay + 11); p.close(); c.drawPath(p, fill=1, stroke=0)
-        rx, ry, rs = ax + 42, ay - 21, 42
-        slot(c, rx, ry, rs); dibujar(c, icono(self.res), rx + 6, ry + 6, rs - 12)
+        c.setFillColor(MUTE); c.rect(ax, ay - 3, 20, 6, fill=1, stroke=0)
+        p = c.beginPath(); p.moveTo(ax + 18, ay - 9); p.lineTo(ax + 30, ay); p.lineTo(ax + 18, ay + 9); p.close(); c.drawPath(p, fill=1, stroke=0)
+        rx, ry, rs = ax + 40, ay - 20, 40
+        ranura(c, rx, ry, rs); dibujar(c, icono(self.res), rx + 6, ry + 6, rs - 12)
         if self.n > 1:
-            c.setFillColor(DARK); c.setFont('Helvetica-Bold', 12); c.drawRightString(rx + rs - 2, ry + 3, str(self.n))
-            c.setFillColor(white); c.drawRightString(rx + rs - 3, ry + 4, str(self.n))
+            c.setFillColor(INK); c.setFont('Helvetica-Bold', 11); c.drawRightString(rx + rs - 2, ry + 3, str(self.n))
         if not self.forma:
-            c.setFillColor(DARK); c.setFont('Helvetica-Oblique', 7.5)
-            c.drawCentredString(ax + 17, ay + 24, 'en cualquier'); c.drawCentredString(ax + 17, ay + 16, 'orden')
+            c.setFillColor(MUTE); c.setFont('Helvetica-Oblique', 7)
+            c.drawCentredString(ax + 15, ay + 20, 'en cualquier'); c.drawCentredString(ax + 15, ay + 13, 'orden')
 
 
 class Ico(Flowable):
-    """Icono de un objeto dentro de una ranura."""
-
-    def __init__(self, item, lado=18):
+    def __init__(self, item, lado=16):
         super().__init__(); self.item, self.lado = item, lado
 
     def wrap(self, aw, ah):
         return self.lado + 6, self.lado + 6
 
     def draw(self):
-        slot(self.canv, 0, 0, self.lado + 6)
-        if self.item:
-            dibujar(self.canv, icono(self.item), 3, 3, self.lado)
+        ranura(self.canv, 0, 0, self.lado + 6)
+        dibujar(self.canv, icono(self.item), 3, 3, self.lado)
 
 
 class Corazones(Flowable):
-    """Barra de corazones: llenos (rojos) y por ganar (gris)."""
+    """Barra de corazones: rojos = vida inicial; grises = vida que se puede ganar."""
 
     def __init__(self, llenos, total, lado=11, por_fila=20):
         super().__init__(); self.l, self.t, self.s, self.pf = llenos, total, lado, por_fila
@@ -245,431 +242,452 @@ class Corazones(Flowable):
     def draw(self):
         c = self.canv
         forma = ['.RR..RR.', 'RrRRRRRR', 'RrRRRRRR', 'RRRRRRRR', '.RRRRRR.', '..RRRR..', '...RR...']
+        px = self.s / 8
         for k in range(self.t):
             fila, col = divmod(k, self.pf)
             x, y = col * (self.s + 2), (self.filas - 1 - fila) * (self.s + 3)
-            px = self.s / 8
-            lleno = k < self.l
             for r, f in enumerate(forma):
                 for q, v in enumerate(f):
-                    if v == '.':
-                        continue
-                    if lleno:
-                        c.setFillColor(HexColor('#ff8a80' if v == 'r' else '#d8261e'))
-                    else:
-                        c.setFillColor(HexColor('#c9c9c9' if v == 'r' else '#6b6b6b'))
-                    c.rect(x + q * px, y + (6 - r) * px, px + .2, px + .2, fill=1, stroke=0)
+                    if v != '.':
+                        claro, oscuro = ('#ff8a80', '#d8261e') if k < self.l else ('#d3d8e0', '#7d8799')
+                        c.setFillColor(HexColor(claro if v == 'r' else oscuro))
+                        c.rect(x + q * px, y + (6 - r) * px, px + .2, px + .2, fill=1, stroke=0)
 
 
-def tarjeta(titulo, nombre_juego, rec, notas):
-    cab = Paragraph('<b>%s</b>  <font color="#555555" size="8.5">· en el juego: <i>%s</i></font>' % (titulo, nombre_juego), S['p'])
-    der = [Paragraph(n, S['li'], bulletText='■') for n in notas]
-    return KeepTogether([cab, Spacer(1, 2), lado_a_lado(rec, der, rec.w + 4), Spacer(1, 9)])
+class Teclas(Flowable):
+    """Fila de teclas dibujadas con su función."""
+
+    def __init__(self, items):
+        super().__init__(); self.items = items; self.h = 64
+
+    def wrap(self, aw, ah):
+        self.w = aw; return aw, self.h
+
+    def draw(self):
+        c = self.canv; ancho = self.w / len(self.items)
+        for i, (k, txt) in enumerate(self.items):
+            x = i * ancho + (ancho - 54) / 2
+            c.setFillColor(HexColor('#9aa6ba')); c.roundRect(x, 20, 54, 40, 6, fill=1, stroke=0)
+            c.setFillColor(white); c.setStrokeColor(LINE); c.roundRect(x + 2, 25, 50, 33, 5, fill=1, stroke=1)
+            c.setFillColor(INK); c.setFont('Helvetica-Bold', 16 if len(k) < 3 else 9); c.drawCentredString(x + 27, 36 if len(k) < 3 else 38, k)
+            c.setFillColor(MUTE); c.setFont('Helvetica', 7.8); c.drawCentredString(i * ancho + ancho / 2, 6, txt)
 
 
-def tabla(filas, anchos, color=DARK2, cab=True, zebra=HexColor('#f4efe2')):
-    t = Table(filas, colWidths=anchos, repeatRows=1 if cab else 0)
-    est = [('BOX', (0, 0), (-1, -1), 1.2, DARK), ('LINEBELOW', (0, 0), (-1, -1), .4, HexColor('#c9c9c9')), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-           ('TOPPADDING', (0, 0), (-1, -1), 3.5), ('BOTTOMPADDING', (0, 0), (-1, -1), 3.5), ('LEFTPADDING', (0, 0), (-1, -1), 4), ('RIGHTPADDING', (0, 0), (-1, -1), 4)]
-    if cab:
-        est += [('BACKGROUND', (0, 0), (-1, 0), color), ('ROWBACKGROUNDS', (0, 1), (-1, -1), [white, zebra])]
-    else:
-        est += [('ROWBACKGROUNDS', (0, 0), (-1, -1), [white, zebra])]
-    t.setStyle(TableStyle(est)); return t
+# ------------------------------------------------------------------ bloques ------------------------------------------------------------------
+NFIG = [0]
 
 
-def teclas(filas):
-    """Lista de (tecla, ancho, explicación)."""
-    t = Table([[Tecla(k, w), P(txt, 'cel')] for k, w, txt in filas], colWidths=[70, None])
-    t.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('LEFTPADDING', (0, 0), (-1, -1), 0), ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
-                           ('TOPPADDING', (0, 0), (-1, -1), 3), ('LINEBELOW', (0, 0), (-1, -2), .4, HexColor('#d8d0bd'))]))
-    return t
+def pie_figura(texto):
+    NFIG[0] += 1
+    return P('Figura %d. %s' % (NFIG[0], texto), 'cap')
 
 
-# ------------------------------------------------------------------ documento base ------------------------------------------------------------------
-def documento(ruta, titulo, pie_txt, portada):
-    class Pie(Numerado):
-        def pie(self, total):
-            n = self._pageNumber
-            if n == 1:
-                return
-            baldosas(self, 0, 0, W, 26, [STONE, STONE2, STONE3], 7, seed=3)
-            self.setFillColor(DARK); self.rect(0, 26, W, 2, fill=1, stroke=0)
-            self.setFillColor(white); self.setFont('Helvetica-Bold', 8.5)
-            self.drawString(MX, 9, 'OTERO REALM  ·  ' + pie_txt)
-            self.drawRightString(W - MX, 9, 'Página %d de %d' % (n, total))
-            baldosas(self, 0, H - 12, W, 12, [GRASS, GRASS2, GRASS3], 6, seed=n)
-            self.setFillColor(DARK); self.rect(0, H - 14, W, 2, fill=1, stroke=0)
-
-    doc = BaseDocTemplate(ruta, pagesize=letter, leftMargin=MX, rightMargin=MX, topMargin=40, bottomMargin=44,
-                          title='Otero Realm - ' + titulo, author='Otero Realm', subject=titulo)
-    fr_c = Frame(0, 0, W, H, id='c0', leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
-    fr = Frame(MX, 44, AN, H - 40 - 44, id='f', leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
-    doc.addPageTemplates([PageTemplate(id='portada', frames=[fr_c], onPage=portada, autoNextPageTemplate='cuerpo'), PageTemplate(id='cuerpo', frames=[fr])])
-    return doc, Pie
+def ficha_receta(titulo, nombre_juego, rec, notas):
+    """Subapartado con la receta a la izquierda y las indicaciones a la derecha."""
+    der = [Paragraph(n, S['li'], bulletText='•') for n in notas]
+    t = Table([[rec, der]], colWidths=[rec.w + 14, AN - rec.w - 14])
+    t.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0)]))
+    return KeepTogether([P(titulo, 'h2'), P('Nombre en el juego: <b>%s</b>' % nombre_juego, 'tab'), Spacer(1, 4), t, Spacer(1, 2),
+                         pie_figura('Receta: %s.' % re.sub(r'^[\d.]+\s*', '', titulo).lower())])
 
 
-def portada_comun(c, lineas, cielo, subtitulo, sub2, tarjetas):
-    baldosas(c, 0, 0, W, H, [DIRT, DIRT2, DIRT3], 14, seed=11)
-    baldosas(c, 0, H - 110, W, 110, cielo, 14, seed=12)
-    c.setFillColor(DARK); c.rect(0, H - 114, W, 4, fill=1, stroke=0)
-    y = H - 250
-    for txt, col in lineas:
-        px = min(10, 10 * (W - 90) / pixel_w(txt, 10))
-        pixel_text(c, (W - pixel_w(txt, px)) / 2, y, txt, px, col, DARK); y -= 85
-    panel_mc(c, 70, H - 430, W - 140, 56, PANEL)
-    c.setFillColor(DARK); c.setFont('Helvetica-Bold', 15); c.drawCentredString(W / 2, H - 402, subtitulo)
-    c.setFont('Helvetica', 10); c.setFillColor(MUTE); c.drawCentredString(W / 2, H - 418, sub2)
-    ancho, sep = 112, 14; x = (W - (len(tarjetas) * ancho + (len(tarjetas) - 1) * sep)) / 2; y = 150
-    for item, tit, sub in tarjetas:
-        panel_mc(c, x, y, ancho, 96, PANEL); dibujar(c, icono(item), x + ancho / 2 - 18, y + 46, 36)
-        c.setFillColor(DARK); c.setFont('Helvetica-Bold', 11.5); c.drawCentredString(x + ancho / 2, y + 28, tit)
-        c.setFont('Helvetica', 8.5); c.setFillColor(MUTE); c.drawCentredString(x + ancho / 2, y + 14, sub)
-        x += ancho + sep
-    baldosas(c, 0, 0, W, 26, [STONE, STONE2, STONE3], 7, seed=5)
-    c.setFillColor(white); c.setFont('Helvetica', 8); c.drawCentredString(W / 2, 9, 'Documento de uso privado entre amigos. Sin datos personales.')
+def tabla_iconos(cab, filas, anchos):
+    """Como tabla() de la guía de instalación, con una primera columna de iconos."""
+    d = [[Paragraph(x, S['tabh']) for x in cab]] + [[Ico(f[0])] + [Paragraph(x, S['tab']) for x in f[1:]] for f in filas]
+    t = Table(d, colWidths=anchos, repeatRows=1)
+    t.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, 0), NAVY), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('GRID', (0, 0), (-1, -1), .5, LINE),
+                           ('ROWBACKGROUNDS', (0, 1), (-1, -1), [white, SOFT]), ('LEFTPADDING', (0, 0), (-1, -1), 5), ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+                           ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 5)]))
+    return [t, Spacer(1, 10)]
+
+
+def versiones(desc):
+    return [P('Anexo. Control de versiones', 'h2')] + tabla(['Versión', 'Fecha', 'Descripción'], [[VERSION, FECHA, desc]], [AN * .15, AN * .30, AN * .55])
 
 
 def leer_recetas():
-    return ficha('CÓMO LEER LAS RECETAS', DARK2, lista([
-        'Abrir la <b>mesa de trabajo</b> y colocar los objetos como en el dibujo.',
-        'Los objetos de los mods pueden aparecer <b>en inglés</b>. Junto a cada receta va su nombre tal como se ve en el juego.',
-        'Para ver cualquier receta dentro del juego: abrir el inventario con <b>E</b>, buscar el objeto en la lista de la derecha y hacer clic sobre él.']))
+    return aviso('NOTA', 'Las recetas se arman en la <b>mesa de trabajo</b>, colocando los objetos como en la figura. Los objetos de los mods pueden aparecer '
+                         '<b>en inglés</b>; por eso se indica su nombre en el juego. Para consultar cualquier receta dentro del juego, abra el inventario con '
+                         '<b>E</b>, busque el objeto en la lista de la derecha (REI) y haga clic sobre él.')
 
 
-# ================================================================== GUÍA DE AVIONES ==================================================================
+# ------------------------------------------------------------------ documento ------------------------------------------------------------------
+def construir(ruta, codigo, titulo, subtitulo, datos, cuerpo):
+    NFIG[0] = 0
+
+    class Numerado(cv.Canvas):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k); self._pags = []
+
+        def showPage(self):
+            self._pags.append(dict(self.__dict__)); self._startPage()
+
+        def save(self):
+            total = len(self._pags)
+            for est in self._pags:
+                self.__dict__.update(est); self._pie(total); super().showPage()
+            super().save()
+
+        def _pie(self, total):
+            n = self._pageNumber
+            if n == 1:
+                return
+            self.setStrokeColor(LINE); self.setLineWidth(.6); self.line(MX, BOT - 12, W - MX, BOT - 12)
+            self.setFillColor(MUTE); self.setFont('Helvetica', 8)
+            self.drawString(MX, BOT - 26, 'Otero Realm Java Edition 2026 · ' + titulo)
+            self.drawRightString(W - MX, BOT - 26, 'Página %d de %d' % (n, total))
+            self.line(MX, H - TOP + 14, W - MX, H - TOP + 14)
+            self.drawString(MX, H - TOP + 20, 'Documento %s · Versión %s' % (codigo, VERSION)); self.drawRightString(W - MX, H - TOP + 20, FECHA)
+
+    def portada(c, d):
+        c.saveState()
+        c.setFillColor(NAVY); c.rect(0, 0, W, H, fill=1, stroke=0)
+        c.setFillColor(TEAL); c.rect(0, 0, W / 2, 8, fill=1, stroke=0); c.setFillColor(BLUE); c.rect(W / 2, 0, W / 2, 8, fill=1, stroke=0)
+        if os.path.exists(LOGO):
+            c.drawImage(ImageReader(LOGO), 70, H - 270, width=W - 140, height=(W - 140) * 822 / 2500, mask='auto')
+        c.setFillColor(white); c.setFont('Helvetica-Bold', 26); c.drawCentredString(W / 2, H - 340, titulo)
+        c.setFillColor(HexColor('#9fb0cc')); c.setFont('Helvetica', 13); c.drawCentredString(W / 2, H - 364, subtitulo)
+        c.setStrokeColor(HexColor('#2a3345')); c.line(120, H - 392, W - 120, H - 392)
+        c.setFont('Helvetica', 10.5)
+        for i, (k, v) in enumerate([('Documento', codigo), ('Versión', VERSION), ('Fecha de emisión', FECHA)] + datos):
+            c.setFillColor(HexColor('#9fb0cc')); c.drawRightString(W / 2 - 8, H - 420 - i * 20, k + ':'); c.setFillColor(white); c.drawString(W / 2 + 4, H - 420 - i * 20, v)
+        c.setFillColor(HexColor('#7d8aa3')); c.setFont('Helvetica', 8.5)
+        c.drawCentredString(W / 2, 60, 'Uso privado. Servidor no comercial, sin relación con Mojang ni Microsoft.')
+        c.restoreState()
+
+    d = Doc(ruta, pagesize=letter, title='%s - Otero Realm Java Edition 2026' % titulo, author='Otero Realm', subject=subtitulo)
+    marco = Frame(MX, BOT, AN, H - TOP - BOT + 4, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
+    d.addPageTemplates([PageTemplate('portada', [Frame(0, 0, 1, 1)], onPage=portada), PageTemplate('cuerpo', [marco])])
+    toc = TableOfContents(); toc.dotsMinLevel = 0
+    toc.levelStyles = [ParagraphStyle('t1', parent=S['toc1'], leading=15.5), ParagraphStyle('t2', parent=S['toc2'], leading=12.5)]
+    f = []
+    for x in cuerpo():  # un título de capítulo nunca queda solo al pie de la página
+        if isinstance(x, Paragraph) and x.style.name == 'h1' and f:
+            f.append(CondPageBreak(190))
+        f.append(x)
+    f = [NextPageTemplate('cuerpo'), PageBreak(), Paragraph('Contenido', ParagraphStyle('tit', parent=S['h1'])), toc, PageBreak()] + f
+    d.multiBuild(f, canvasmaker=Numerado)
+
+
+# ================================================================== OR-GU-002 · AVIONES ==================================================================
 def aviones(ruta):
     ns = 'immersive_aircraft'
     R = lambda n: Receta(receta(ns, n))  # noqa: E731
     with zipfile.ZipFile(os.path.join(MODS, AVIONES_JAR)) as z:
         mejoras = {n.split('/')[-1][:-5]: json.loads(z.read(n)) for n in z.namelist() if n.startswith('data/%s/aircraft_upgrades/' % ns) and n.endswith('.json')}
-        props = {n.split('/')[-1][:-5]: json.loads(z.read(n))['properties'] for n in z.namelist() if n.startswith('data/%s/aircraft/' % ns) and n.endswith('.json')}
 
-    def portada(c, doc):
-        portada_comun(c, [('AVIONES', GOLD), ('DESDE CERO', white)], [CIELO, HexColor('#4a9fe6'), HexColor('#6bb5f0')],
-                      'Piezas, vehículos, vuelo y mejoras', 'Otero Realm  ·  Minecraft Java 1.20.1  ·  Mod Immersive Aircraft',
-                      [('immersive_aircraft:quadrocopter', 'Cuadricóptero', 'el más fácil'), ('immersive_aircraft:biplane', 'Biplano', 'el más rápido'),
-                       ('immersive_aircraft:airship', 'Dirigible', 'el más estable'), ('immersive_aircraft:warship', 'Buque de guerra', 'el más fuerte')])
+    def cuerpo():
+        f = [P('1. Introducción', 'h1'),
+             P('1.1 Objetivo', 'h2'),
+             P('Este documento describe cómo fabricar, equipar y pilotar los vehículos aéreos del mod <b>Immersive Aircraft</b> en el servidor '
+               '<b>Otero Realm Java Edition 2026</b>, partiendo de cero.'),
+             P('1.2 Funcionamiento general', 'h2'),
+             P('Todos los vehículos se arman con <b>cinco piezas</b>: casco, hélice, vela, caldera y motor. Primero se fabrican las piezas y después el vehículo, '
+               'siempre en la mesa de trabajo normal. Los vehículos con motor necesitan <b>combustible</b> (carbón, madera o cualquier material que sirva en un horno).'),
+             P('1.3 Procedimiento resumido', 'h2'),
+             pasos(['Reúna los materiales del apartado 2.', 'Fabrique las piezas (apartado 3).', 'Fabrique el vehículo (apartado 4). Para empezar se recomienda el '
+                    '<b>cuadricóptero</b> (fácil de manejar) o el <b>biplano</b> (rápido).', 'Colóquelo, cárguele combustible y vuele (apartado 5).']),
+             Spacer(1, 6), leer_recetas(),
 
-    doc, Pie = documento(ruta, 'Guía de aviones', 'Guía de aviones', portada)
-    st = [Spacer(1, 1), PageBreak()]
+             P('2. Materiales necesarios', 'h1'),
+             P('La tabla indica lo necesario para fabricar el primer <b>biplano</b> desde cero, incluidas las piezas intermedias.')]
+        f += tabla(['Material', 'Cantidad', 'Uso'], [
+            ['Lingotes de hierro', '21', '3 cascos (9), hélice (5), alto horno (5), 2 pistones (2)'],
+            ['Lingotes de cobre', '7', 'Caldera'],
+            ['Troncos (cualquier madera)', '20', '3 cascos (18) y tablones para los pistones (2)'],
+            ['Piedra labrada (cobblestone)', '27', '2 hornos (16), 2 pistones (8), motor (3)'],
+            ['Piedra lisa', '3', 'Alto horno (piedra fundida dos veces en el horno)'],
+            ['Redstone', '2', '2 pistones']], [AN * .34, AN * .14, AN * .52])
 
-    # ---- ruta ----
-    st += [Banner('EL CAMINO', 'De cero a volar, en orden', 'libro', LAPIS), Spacer(1, 8)]
-    st.append(P('Todos los vehículos se arman con <b>cinco piezas</b>: casco, hélice, vela, caldera y motor. '
-                'Primero se fabrican las piezas y después el vehículo. Todo se hace en la mesa de trabajo normal.'))
-    st.append(pasos([
-        'Conseguir <b>hierro</b>, <b>cobre</b>, <b>troncos</b>, <b>piedra</b> y un poco de <b>redstone</b>.',
-        'Fabricar las piezas (página siguiente): <b>casco</b>, <b>hélice</b> y <b>motor</b>. El motor lleva dentro una <b>caldera</b>.',
-        'Fabricar el vehículo. Para empezar se recomienda el <b>cuadricóptero</b> (fácil de manejar) o el <b>biplano</b> (rápido).',
-        'Colocarlo en el suelo con <b>clic derecho</b>, subirse con <b>clic derecho</b> y ponerle <b>combustible</b> (carbón o madera).',
-        'Volar (controles en la página de vuelo).']))
-    st.append(Spacer(1, 8))
-    filas = [[P('Material', 'th'), P('Cantidad', 'th'), P('Para qué', 'th')],
-             [P('<b>Lingotes de hierro</b>', 'celn'), P('21', 'cel'), P('3 cascos (9), hélice (5), alto horno (5), 2 pistones (2)', 'cel')],
-             [P('<b>Lingotes de cobre</b>', 'celn'), P('7', 'cel'), P('caldera', 'cel')],
-             [P('<b>Troncos</b> (cualquier madera)', 'celn'), P('20', 'cel'), P('3 cascos (18) y tablones para los pistones (2)', 'cel')],
-             [P('<b>Piedra labrada</b> (cobblestone)', 'celn'), P('27', 'cel'), P('2 hornos (16), 2 pistones (8), motor (3)', 'cel')],
-             [P('<b>Piedra lisa</b>', 'celn'), P('3', 'cel'), P('alto horno (fundir piedra 2 veces en el horno)', 'cel')],
-             [P('<b>Redstone</b>', 'celn'), P('2', 'cel'), P('2 pistones', 'cel')]]
-    st += [P('<b>Todo lo que pide el primer biplano, desde cero:</b>'), tabla(filas, [150, 60, AN - 210], GRASS2), Spacer(1, 8)]
-    st.append(leer_recetas())
-    st.append(PageBreak())
+        f += [P('3. Piezas', 'h1'),
+              ficha_receta('3.1 Casco', 'Hull', R('hull'), ['6 troncos arriba y abajo y 3 lingotes de hierro en la fila central.', 'Se usa en casi todos los vehículos.']),
+              ficha_receta('3.2 Hélice', 'Propeller', R('propeller'), ['5 lingotes de hierro en forma de S.', 'Cuadricóptero, biplano y girodino.']),
+              ficha_receta('3.3 Vela', 'Sail', R('sail'), ['6 alfombras blancas y 3 cuerdas.', 'Dirigibles y girodino.']),
+              ficha_receta('3.4 Caldera', 'Boiler', R('boiler'), ['7 lingotes de cobre alrededor y un <b>horno</b> en el centro inferior.', 'Solo sirve para fabricar el motor.']),
+              ficha_receta('3.5 Motor', 'Engine', R('engine'), ['Fila inferior: piedra, <b>caldera</b>, piedra. Fila central: pistón, <b>alto horno</b>, pistón. Fila superior: piedra.',
+                                                                '<b>Alto horno:</b> 5 hierro, 1 horno y 3 piedra lisa.', '<b>Pistón:</b> 3 tablones, 4 piedra labrada, 1 hierro y 1 redstone.'])]
 
-    # ---- piezas ----
-    st += [Banner('LAS PIEZAS', 'Casco, hélice, vela, caldera y motor', 'pico', STONE2), Spacer(1, 6)]
-    st.append(tarjeta('Casco', 'Hull', R('hull'), ['6 troncos (cualquier madera) arriba y abajo, 3 lingotes de hierro en medio.',
-                                                    'Va en casi todos los vehículos.']))
-    st.append(tarjeta('Hélice', 'Propeller', R('propeller'), ['5 lingotes de hierro en forma de S.', 'Cuadricóptero, biplano y girodino.']))
-    st.append(tarjeta('Vela', 'Sail', R('sail'), ['6 alfombras blancas y 3 cuerdas.', 'Dirigibles y girodino.']))
-    st.append(tarjeta('Caldera', 'Boiler', R('boiler'), ['7 lingotes de cobre alrededor y un <b>horno</b> abajo al centro.', 'Solo sirve para hacer el motor.']))
-    st.append(tarjeta('Motor', 'Engine', R('engine'), ['Abajo: piedra, <b>caldera</b>, piedra. En medio: pistón, <b>alto horno</b>, pistón. Arriba: piedra.',
-                                                      '<b>Alto horno:</b> 5 hierro, 1 horno y 3 piedra lisa.',
-                                                      '<b>Pistón:</b> 3 tablones, 4 piedra labrada, 1 hierro y 1 redstone.']))
-    st.append(PageBreak())
+        f += [P('4. Vehículos', 'h1'),
+              P('Los vehículos se presentan de menor a mayor dificultad de fabricación.')]
+        for n, (t, nj, rid, notas) in enumerate([
+                ('Cuadricóptero', 'Quadrocopter', 'quadrocopter', ['4 hélices, 4 bambú y 1 motor.', 'Sube y baja en el sitio: no necesita pista.', 'Lento y de bajo consumo; adecuado para construir.']),
+                ('Girodino', 'Gyrodyne', 'gyrodyne', ['2 velas, 2 cascos y 1 hélice.', '<b>No lleva motor ni combustible</b>: avanza a pedal (pulse <b>W</b> de forma repetida).', 'Útil al principio, cuando aún no se dispone de cobre.']),
+                ('Biplano', 'Biplane', 'biplane', ['3 cascos, 1 motor y 1 hélice.', 'El más rápido. Despega en carrera, por lo que requiere una <b>pista larga y plana</b>.', '4 ranuras de mejora y 1 de arma.']),
+                ('Dirigible', 'Airship', 'airship', ['6 velas, 2 cascos y 1 motor.', 'Lento, muy estable y fácil de manejar. Sube y baja en el sitio.']),
+                ('Dirigible de carga', 'Cargo Airship', 'cargo_airship', ['Dirigible, 4 cofres y 1 casco.', 'Transporta un almacén completo. Lento y de alto consumo.']),
+                ('Bamboo Hopper', 'Bamboo Hopper', 'bamboo_hopper', ['2 biplanos, 1 casco, 1 motor y 5 bloques de bambú.', '<b>Tres asientos</b> y flotadores para aterrizar en el agua.', '2 ranuras de arma y 4 de mejora.']),
+                ('Buque de guerra', 'Warship', 'warship', ['Dirigible de carga, 2 velas, 3 cascos, 2 motores y engranajes industriales.', 'Tres veces más resistente, 2 armas y 6 mejoras. Muy lento.'])], 1):
+            f.append(ficha_receta('4.%d %s' % (n, t), nj, R(rid), notas))
 
-    # ---- vehículos ----
-    st += [Banner('LOS VEHICULOS', 'Siete modelos, de fácil a difícil', 'espada', CIELO), Spacer(1, 6)]
-    vehs = [
-        ('Cuadricóptero', 'Quadrocopter', 'quadrocopter', ['4 hélices, 4 bambú y 1 motor.', 'Sube y baja en el lugar: no necesita pista. Lento, ideal para construir.',
-                                                           'Gasta muy poco combustible.']),
-        ('Girodino', 'Gyrodyne', 'gyrodyne', ['2 velas, 2 cascos y 1 hélice.', '<b>No lleva motor ni combustible</b>: se mueve a pedal (pulsar <b>W</b> seguido).',
-                                              'Bueno para el principio, cuando aún no hay cobre.']),
-        ('Biplano', 'Biplane', 'biplane', ['3 cascos, 1 motor y 1 hélice.', 'El más rápido. Despega corriendo, así que necesita <b>pista larga</b> y plana.',
-                                           '4 ranuras de mejora y 1 de arma.']),
-        ('Dirigible', 'Airship', 'airship', ['6 velas, 2 cascos y 1 motor.', 'Lento pero muy estable y fácil de manejar. Sube y baja en el lugar.']),
-        ('Dirigible de carga', 'Cargo Airship', 'cargo_airship', ['Dirigible + 4 cofres + 1 casco.', 'Lleva un almacén entero. Lento y gasta mucho combustible.']),
-        ('Bamboo Hopper', 'Bamboo Hopper', 'bamboo_hopper', ['2 biplanos, 1 casco, 1 motor y 5 bloques de bambú.', '<b>Tres asientos</b> y flotadores: aterriza en el agua.',
-                                                            '2 ranuras de arma y 4 de mejora.']),
-        ('Buque de guerra', 'Warship', 'warship', ['Dirigible de carga + 2 velas, 3 cascos, 2 motores y engranajes industriales.',
-                                                   'Fortaleza voladora: 3 veces más resistente, 2 armas y 6 mejoras. Muy lento.']),
-    ]
-    for t, nj, rid, notas in vehs:
-        st.append(tarjeta(t, nj, R(rid), notas))
-    st.append(PageBreak())
+        f += [P('5. Puesta en marcha y vuelo', 'h1'),
+              P('5.1 Colocar el vehículo y cargar combustible', 'h2'),
+              pasos(['Con el vehículo en la mano, haga <b>clic derecho sobre el suelo</b>. Se necesita espacio libre alrededor.',
+                     'Haga <b>clic derecho</b> sobre el vehículo para subir.',
+                     'Ya sentado, pulse <b>E</b> para abrir el inventario del vehículo.',
+                     'Coloque <b>combustible</b> en la ranura de la caldera: carbón, carbón vegetal, madera o cualquier material que sirva en un horno.',
+                     'En el mismo inventario se colocan las <b>mejoras</b>, las <b>armas</b>, los <b>cohetes</b> de impulso y el estandarte o tinte decorativo.']),
+              Spacer(1, 4),
+              aviso('AVISO', 'Si aparece <i>¡No hay espacio suficiente!</i> o <i>¡Hay que montarlo en el suelo!</i>, busque un lugar abierto y plano y vuelva a colocarlo.'),
+              P('5.2 Controles', 'h2'),
+              KeepTogether([Teclas([('W', 'Adelante'), ('S', 'Atrás'), ('A  D', 'Girar'), ('Espacio', 'Subir / más motor'), ('Shift', 'Bajar / menos motor'),
+                                    ('B', 'Impulso'), ('R', 'Bajarse')]), Spacer(1, 3), pie_figura('Teclas de los vehículos (configuración inicial).')])]
+        f += tabla(['Tecla', 'Función'], [
+            ['<b>W</b> / <b>S</b>', 'Adelante y atrás. En los aviones inclinan la nariz hacia abajo (W) o hacia arriba (S). En el girodino, W es el pedal.'],
+            ['<b>A</b> / <b>D</b>', 'Girar a la izquierda o a la derecha.'],
+            ['<b>Espacio</b> / <b>Shift</b>', 'Subir y bajar. En los aviones aumentan o reducen la potencia del motor.'],
+            ['<b>Clic derecho</b>', 'Disparar el arma montada.'],
+            ['<b>B</b>', 'Impulso con cohetes de fuegos artificiales, si hay cohetes en su ranura.'],
+            ['<b>R</b>', 'Bajarse del vehículo.']], [AN * .25, AN * .75])
+        f += [aviso('NOTA', 'Las teclas se consultan y modifican en <b>Opciones &gt; Controles &gt; Immersive Aircraft</b>.'),
+              P('5.3 Despegue y aterrizaje', 'h2'),
+              pasos(['<b>Biplano:</b> aumente la potencia con Espacio, avance en línea recta por la pista y levante la nariz con S hasta despegar.',
+                     '<b>Dirigible y cuadricóptero:</b> suba con Espacio y avance con W.',
+                     '<b>Aterrizaje:</b> reduzca la potencia con Shift y descienda despacio. Un impacto fuerte daña el vehículo.']),
+              Spacer(1, 4),
+              aviso('PRECAUCIÓN', 'Sin combustible el motor se apaga y el avión desciende planeando. Ante el aviso <i>¡Tienes poco combustible!</i>, recargue desde el '
+                                  'inventario del vehículo. Se recomienda llevar combustible de reserva.')]
 
-    # ---- volar ----
-    st += [Banner('COMO VOLAR', 'Colocar, cargar combustible y manejar', 'hierba', GRASS2), Spacer(1, 6)]
-    st.append(pasos([
-        'Con el vehículo en la mano, <b>clic derecho al suelo</b> para colocarlo. Necesita espacio libre alrededor.',
-        '<b>Clic derecho</b> sobre el vehículo para subirse.',
-        'Ya sentado, pulsar <b>E</b> para abrir su inventario y poner <b>combustible</b> en la ranura de la caldera: carbón, carbón vegetal, madera o cualquier cosa que sirva en un horno.',
-        'En el mismo inventario se ponen las <b>mejoras</b>, las <b>armas</b>, los <b>cohetes</b> (impulso) y el estandarte o tinte para decorarlo.']))
-    st.append(Spacer(1, 6))
-    st.append(P('<b>Teclas</b> (se ven y se cambian en <i>Opciones → Controles → Immersive Aircraft</i>):'))
-    st.append(teclas([('W', 34, '<b>Adelante.</b> En aviones baja la nariz; en el girodino también es el pedal.'),
-                      ('S', 34, '<b>Atrás.</b> En aviones sube la nariz.'),
-                      ('A  D', 46, 'Girar a la izquierda o a la derecha.'),
-                      ('Espacio', 64, '<b>Subir.</b> En aviones sube la potencia del motor.'),
-                      ('Shift', 52, '<b>Bajar.</b> En aviones baja la potencia del motor.'),
-                      ('Clic der.', 64, 'Disparar el arma montada.'),
-                      ('B', 34, 'Impulso con cohetes (si hay cohetes de fuegos artificiales en su ranura).'),
-                      ('R', 34, 'Bajarse del vehículo.')]))
-    st.append(Spacer(1, 8))
-    st.append(ficha('CONSEJOS', GRASS2, lista([
-        '<b>Biplano:</b> subir la potencia con Espacio, acelerar en línea recta por la pista y tirar de la nariz con S hasta despegar.',
-        '<b>Aterrizar:</b> bajar la potencia con Shift y descender despacio; un choque fuerte daña el vehículo.',
-        'Avisos en pantalla: <i>¡Tienes poco combustible!</i> y <i>¡Te has quedado sin combustible!</i>. Sin combustible el motor se apaga y el avión planea hacia abajo.',
-        'Llevar combustible de sobra en el inventario propio para recargar en el aire.'])))
-    st.append(PageBreak())
+        textos = {'engineSpeed': 'potencia del motor', 'fuel': 'consumo de combustible', 'friction': 'rozamiento del aire', 'acceleration': 'velocidad de despegue',
+                  'durability': 'resistencia', 'wind': 'efecto del viento', 'stabilizer': 'estabilidad'}
+        filas = []
+        for k, nombre, mat, extra in [
+                ('sturdy_pipes', 'Tuberías resistentes<br/><font size="7.5" color="#586274">Sturdy Pipes</font>', '3 cobre y 2 hierro', ''),
+                ('steel_boiler', 'Caldera de acero<br/><font size="7.5" color="#586274">Steel Boiler</font>', 'Caldera, 7 hierro y alto horno', ''),
+                ('nether_engine', 'Motor de Nether<br/><font size="7.5" color="#586274">Nether Engine</font>', 'Motor, 1 netherita, 2 crema de magma, 2 varas de blaze y 3 ladrillos del Nether', ''),
+                ('eco_engine', 'Motor ecológico<br/><font size="7.5" color="#586274">Eco Engine</font>', 'Motor, 2 bolas de slime, 2 oro y 3 ladrillos', ''),
+                ('industrial_gears', 'Engranajes industriales<br/><font size="7.5" color="#586274">Industrial Gears</font>', '3 hierro, 3 cobre y palanca', ''),
+                ('enhanced_propeller', 'Hélice mejorada<br/><font size="7.5" color="#586274">Enhanced Propeller</font>', 'Hélice y 4 cobre', ''),
+                ('improved_landing_gear', 'Tren de aterrizaje mejorado<br/><font size="7.5" color="#586274">Improved Landing Gear</font>', '3 hierro y 4 carbón', ''),
+                ('hull_reinforcement', 'Refuerzo del casco<br/><font size="7.5" color="#586274">Hull Reinforcement</font>', '3 cascos y 6 hierro', ''),
+                ('gyroscope', 'Giroscopio<br/><font size="7.5" color="#586274">Gyroscope</font>', 'Brújula y 2 comparadores', ''),
+                ('gyroscope_dials', 'Giroscopio avanzado<br/><font size="7.5" color="#586274">Gyroscope Dials</font>', 'Giroscopio, 3 relojes, bloque musical y palanca', ' Añade un tablero mecánico.'),
+                ('gyroscope_hud', 'Giroscopio electrónico<br/><font size="7.5" color="#586274">Gyroscope HUD</font>', 'Giroscopio, oro, pepitas de oro, lámpara de redstone, panel de vidrio, bloque musical y palanca', ' Añade un tablero electrónico.')]:
+            ef = ['%s%d %% %s' % ('+' if v > 0 else '−', round(abs(v) * 100), textos[a]) for a, v in mejoras[k].items() if a in textos]
+            filas.append(['%s:%s' % (ns, k), '<b>%s</b>' % nombre, ', '.join(ef).capitalize() + '.' + extra, mat])
+        f += [P('6. Mejoras', 'h1'), P('Las mejoras se colocan en las ranuras de mejora del inventario del vehículo. Sus efectos se suman.')]
+        f += tabla_iconos(['', 'Mejora', 'Efecto', 'Materiales'], filas, [28, AN * .27, AN * .33, AN * .40 - 28])
+        f += [aviso('NOTA', 'Las mejoras de motor aumentan la velocidad a cambio de más consumo; el <b>motor ecológico</b> hace lo contrario. '
+                            'El <b>giroscopio</b> anula por completo el efecto del viento.'),
+              P('7. Armas', 'h1'), P('Las armas se colocan en las ranuras de arma y se disparan con clic derecho.'),
+              ficha_receta('7.1 Cañón giratorio', 'Rotary Cannon', R('rotary_cannon'), ['Dispensador, engranajes industriales y cobre.', 'Disparo rápido. Usa <b>pólvora</b>.']),
+              ficha_receta('7.2 Bahía de bombas', 'Bomb Bay', R('bomb_bay'), ['1 TNT y 4 hierro.', 'Suelta TNT: causa mucho daño pero <b>no rompe bloques</b>.']),
+              ficha_receta('7.3 Ballesta pesada', 'Heavy Crossbow', R('heavy_crossbow'), ['Ballesta, gancho de cuerda y un tronco.', 'Disparo potente. Usa <b>flechas</b>.']),
+              ficha_receta('7.4 Telescopio', 'Telescope', R('telescope'), ['Catalejo y cobre.', 'Catalejo de mayor alcance para usar desde el vehículo.']),
+              P('8. Solución de problemas', 'h1')]
+        f += tabla(['Síntoma', 'Causa probable', 'Acción correctiva'], [
+            ['El biplano no despega', 'Pista corta o potencia baja.', 'Aumente la potencia con Espacio y use una pista más larga y plana.'],
+            ['El motor no arranca', 'No hay combustible en la caldera.', 'Pulse E sentado en el vehículo y coloque carbón o madera.'],
+            ['<i>¡No hay espacio suficiente!</i>', 'Hay bloques alrededor.', 'Colóquelo en un lugar abierto.'],
+            ['El viento desvía el vehículo', 'Efecto del viento.', 'Instale un <b>giroscopio</b>.'],
+            ['El vehículo se rompe al aterrizar', 'Descenso demasiado rápido.', 'Reduzca la potencia y descienda despacio; instale un refuerzo del casco.']],
+            [AN * .30, AN * .30, AN * .40])
+        f += [P('Recetas y valores tomados del mod instalado en el servidor (Immersive Aircraft 1.5.0). Las texturas pertenecen a Mojang y a los autores del mod.', 'cap')]
+        f += versiones('Edición inicial.')
+        return f
 
-    # ---- mejoras ----
-    st += [Banner('MEJORAS', 'Van en las ranuras de mejora', 'redstone', RED), Spacer(1, 6)]
-    nombres = {'eco_engine': ('Motor ecológico', 'Eco Engine'), 'enhanced_propeller': ('Hélice mejorada', 'Enhanced Propeller'),
-               'gyroscope': ('Giroscopio', 'Gyroscope'), 'gyroscope_dials': ('Giroscopio avanzado', 'Gyroscope Dials'),
-               'gyroscope_hud': ('Giroscopio electrónico', 'Gyroscope HUD'), 'hull_reinforcement': ('Refuerzo del casco', 'Hull Reinforcement'),
-               'improved_landing_gear': ('Tren de aterrizaje mejorado', 'Improved Landing Gear'), 'industrial_gears': ('Engranajes industriales', 'Industrial Gears'),
-               'nether_engine': ('Motor de Nether', 'Nether Engine'), 'steel_boiler': ('Caldera de acero', 'Steel Boiler'),
-               'sturdy_pipes': ('Tuberías resistentes', 'Sturdy Pipes')}
-    textos = {'engineSpeed': 'potencia del motor', 'fuel': 'gasto de combustible', 'friction': 'rozamiento del aire', 'acceleration': 'velocidad de despegue',
-              'durability': 'resistencia', 'wind': 'efecto del viento', 'stabilizer': 'estabilidad'}
-    materiales = {'eco_engine': 'motor, 2 bolas de slime, 2 oro, 3 ladrillos', 'enhanced_propeller': 'hélice y 4 cobre',
-                  'gyroscope': 'brújula y 2 comparadores', 'gyroscope_dials': 'giroscopio, 3 relojes, bloque musical y palanca',
-                  'gyroscope_hud': 'giroscopio, oro, pepitas de oro, lámpara de redstone, panel de vidrio, bloque musical y palanca',
-                  'hull_reinforcement': '3 cascos y 6 hierro', 'improved_landing_gear': '3 hierro y 4 carbón', 'industrial_gears': '3 hierro, 3 cobre y palanca',
-                  'nether_engine': 'motor, 1 netherita, 2 crema de magma, 2 varas de blaze, 3 ladrillos del Nether', 'steel_boiler': 'caldera, 7 hierro y alto horno',
-                  'sturdy_pipes': '3 cobre y 2 hierro'}
-    extra = {'gyroscope_dials': ' Muestra un tablero mecánico.', 'gyroscope_hud': ' Muestra un tablero electrónico.'}
-    filas = [[P('', 'th'), P('Mejora', 'th'), P('Qué hace', 'th'), P('Se fabrica con', 'th')]]
-    orden = ['sturdy_pipes', 'steel_boiler', 'nether_engine', 'eco_engine', 'industrial_gears', 'enhanced_propeller', 'improved_landing_gear',
-             'hull_reinforcement', 'gyroscope', 'gyroscope_dials', 'gyroscope_hud']
-    for k in orden:
-        efectos = []
-        for a, v in mejoras[k].items():
-            if a in textos:
-                efectos.append('%s%d %% %s' % ('+' if v > 0 else '−', round(abs(v) * 100), textos[a]))
-        filas.append([Ico('%s:%s' % (ns, k)), P('<b>%s</b><br/><font size="7.5" color="#555555">%s</font>' % nombres[k], 'cel'),
-                      P(', '.join(efectos) + '.' + extra.get(k, ''), 'cel'), P(materiales[k], 'cel')])
-    st += [tabla(filas, [30, 120, 175, AN - 325], RED), Spacer(1, 6)]
-    st.append(P('El <b>giroscopio</b> quita por completo el efecto del viento. Las mejoras de motor suben la velocidad a cambio de gastar más combustible; '
-                'el <b>motor ecológico</b> hace lo contrario. Las recetas exactas se ven dentro del juego.', 'pm'))
-    st.append(Spacer(1, 6))
-
-    # ---- armas ----
-    st.append(CondPageBreak(250))
-    st += [Banner('ARMAS', 'Van en las ranuras de arma', 'espada', DARK2), Spacer(1, 6)]
-    st.append(tarjeta('Cañón giratorio', 'Rotary Cannon', R('rotary_cannon'), ['Dispensador, engranajes industriales y cobre.', 'Dispara rápido. Usa <b>pólvora</b>.']))
-    st.append(tarjeta('Bahía de bombas', 'Bomb Bay', R('bomb_bay'), ['1 TNT y 4 hierro.', 'Suelta TNT: hace mucho daño pero <b>no rompe bloques</b>.']))
-    st.append(tarjeta('Ballesta pesada', 'Heavy Crossbow', R('heavy_crossbow'), ['Ballesta, gancho de cuerda y un tronco.', 'Golpe fuerte. Usa <b>flechas</b>.']))
-    st.append(tarjeta('Telescopio', 'Telescope', R('telescope'), ['Catalejo y cobre.', 'Un catalejo más grande para ver lejos desde el avión.']))
-    st += [Spacer(1, 4), P('Recetas y valores tomados del mod instalado en el servidor (Immersive Aircraft 1.5.0). '
-                           'Las texturas pertenecen a Mojang y a los autores del mod.', 'pm')]
-    del props
-    doc.build(st, canvasmaker=Pie)
+    construir(ruta, 'OR-GU-002', 'Guía de aviones', 'Fabricación y pilotaje de vehículos aéreos (Immersive Aircraft)',
+              [('Minecraft', 'Java Edition 1.20.1 con Fabric'), ('Mod', 'Immersive Aircraft 1.5.0')], cuerpo)
 
 
-# ================================================================== GUÍA DE CORAZONES ==================================================================
+# ================================================================== OR-GU-003 · CORAZONES ==================================================================
 def corazones(ruta):
-    cfg = config_json('heart_crystals.json')
+    cfg = json.loads(config_txt('heart_crystals.json'))
     inicio, maximo, paso = cfg['starterLife'], cfg['maxLife'], cfg['lifeIncrement']
     n_cristales = (maximo - inicio) // paso
     ns = 'heart_crystals'
+    por_cristal = 'medio corazón (1 punto de vida)' if paso == 1 else ('%g corazones' % (paso / 2) if paso != 2 else '1 corazón')
 
-    def portada(c, doc):
-        portada_comun(c, [('CORAZONES', HexColor('#ff5a5a')), ('DE CRISTAL', white)], [HexColor('#b0263a'), HexColor('#c8344a'), HexColor('#a01e30')],
-                      'Más vida máxima, para siempre', 'Otero Realm  ·  Minecraft Java 1.20.1  ·  Mod Heart Crystals',
-                      [('heart_crystals:heart_crystal_dust', 'Polvo', '9 = 1 fragmento'), ('heart_crystals:heart_crystal_shard', 'Fragmento', '9 = 1 cristal'),
-                       ('heart_crystals:heart_crystal', 'Cristal', '+ medio corazón'), ('minecraft:chest', 'Cofres', 'donde se encuentran')])
+    def cuerpo():
+        f = [P('1. Introducción', 'h1'),
+             P('1.1 Objetivo', 'h2'),
+             P('Este documento explica cómo aumentar la <b>vida máxima</b> del jugador con los cristales de corazón del mod <b>Heart Crystals</b>, '
+               'cuál es el límite configurado en el servidor y dónde se obtienen.'),
+             P('1.2 Funcionamiento', 'h2'),
+             P('Cada <b>cristal de corazón</b> que se usa (clic derecho con el cristal en la mano) aumenta la vida máxima de forma <b>permanente</b>. '
+               'La vida ganada <b>no se pierde al morir</b>.'),
+             P('2. Valores del servidor', 'h1')]
+        f += tabla(['Concepto', 'Valor'], [
+            ['Vida inicial', '%d corazones' % (inicio // 2)],
+            ['Aumento por cristal', por_cristal],
+            ['Vida máxima', '<b>%d corazones</b>' % (maximo // 2)],
+            ['Cristales necesarios para el máximo', '%d cristales (%d fragmentos)' % (n_cristales, n_cristales * 9)],
+            ['Al morir', 'Se conserva toda la vida ganada.' if not cfg['resetOnDeath'] and not cfg['lifeLostOnDeath'] else 'Se pierde parte de la vida ganada.'],
+            ['Al alcanzar el límite', 'El juego muestra <i>Heart limit reached</i>.']], [AN * .42, AN * .58])
+        f += [KeepTogether([Corazones(inicio // 2, maximo // 2), Spacer(1, 4),
+                            pie_figura('Vida inicial (rojo) y vida que se puede ganar con cristales (gris).')]),
+              aviso('AVISO', 'Llegar al máximo requiere %d cristales. Es una meta de largo plazo: cada cristal se nota desde el primer uso.' % n_cristales),
+              P('3. Obtención', 'h1'),
+              P('3.1 Dónde aparecen los fragmentos', 'h2'),
+              P('Los <b>fragmentos de cristal de corazón</b> aparecen en los cofres de las siguientes estructuras, de <b>0 a 4</b> por cofre.')]
+        f += tabla(['Estructura', 'Ubicación'], [
+            ['Mazmorras (cofres junto a un generador de monstruos)', 'Mundo normal, bajo tierra'],
+            ['Minas abandonadas (vagonetas con cofre)', 'Mundo normal, bajo tierra'],
+            ['Pirámides del desierto', 'Desiertos'], ['Templos de la jungla', 'Junglas'],
+            ['Mansiones del bosque', 'Bosque oscuro, a gran distancia'], ['Tesoros enterrados', 'Playas, con mapa del tesoro'],
+            ['Bastiones (tres tipos de cofre)', 'Nether'], ['Ciudades del End', 'End']], [AN * .55, AN * .45])
+        f += [P('3.2 Recetas', 'h2'), leer_recetas(),
+              ficha_receta('3.3 Fragmentos a partir de polvo', 'Heart Crystal Shard', Receta(receta(ns, 'dust_to_shard')),
+                           ['9 polvos de cristal dan 1 fragmento.', 'El polvo es poco común: casi siempre se obtiene directamente el fragmento.']),
+              ficha_receta('3.4 Cristal a partir de fragmentos', 'Heart Crystal', Receta(receta(ns, 'shard_to_crystal')),
+                           ['9 fragmentos dan 1 cristal.', 'Para usarlo, haga clic derecho con el cristal en la mano.']),
+              P('4. Recomendaciones', 'h1'),
+              pasos(['Revise <b>todos</b> los cofres de minas abandonadas y mazmorras: son la fuente más frecuente.',
+                     'En el Nether, los <b>bastiones</b> reúnen varios cofres en un mismo lugar.',
+                     'Los fragmentos se pueden reunir entre varios jugadores: 9 forman un cristal para quien lo vaya a usar.']),
+              Spacer(1, 6),
+              P('Valores tomados de la configuración del servidor y del mod Heart Crystals 1.0.0. Las texturas pertenecen a Mojang y al autor del mod.', 'cap')]
+        f += versiones('Edición inicial.')
+        return f
 
-    doc, Pie = documento(ruta, 'Guía de corazones de cristal', 'Guía de corazones de cristal', portada)
-    st = [Spacer(1, 1), PageBreak()]
-    st += [Banner('COMO FUNCIONA', 'Comer cristales sube la vida máxima', 'corazon', RED), Spacer(1, 8)]
-    st.append(P('Cada <b>cristal de corazón</b> que se usa (clic derecho con él en la mano) sube la vida máxima de forma <b>permanente</b>. '
-                'La vida ganada <b>no se pierde al morir</b>.'))
-    filas = [[P('Dato', 'th'), P('Valor en el servidor', 'th')],
-             [P('<b>Vida al empezar</b>', 'celn'), P('%d corazones' % (inicio // 2), 'cel')],
-             [P('<b>Cada cristal da</b>', 'celn'), P('medio corazón (1 punto de vida)' if paso == 1 else '%g corazones' % (paso / 2), 'cel')],
-             [P('<b>Máximo posible</b>', 'celn'), P('<b>%d corazones</b> (dos filas completas y más)' % (maximo // 2) if maximo // 2 > 20 else '%d corazones' % (maximo // 2), 'cel')],
-             [P('<b>Cristales para llegar al máximo</b>', 'celn'), P('%d cristales' % n_cristales, 'cel')],
-             [P('<b>Al morir</b>', 'celn'), P('Se conserva toda la vida ganada.' if not cfg['resetOnDeath'] and not cfg['lifeLostOnDeath'] else 'Se pierde vida.', 'cel')],
-             [P('<b>Al llegar al tope</b>', 'celn'), P('El juego avisa <i>Heart limit reached</i> y el cristal no se gasta.', 'cel')]]
-    st += [tabla(filas, [190, AN - 190], RED), Spacer(1, 10)]
-    st.append(P('<b>Vida al empezar</b> (rojo) y <b>lo que se puede ganar</b> (gris):'))
-    st += [Corazones(inicio // 2, maximo // 2), Spacer(1, 12)]
-    st.append(ficha('CUÁNTO CUESTA', DARK2, lista([
-        '1 cristal = <b>9 fragmentos</b>. 1 fragmento = 9 polvos.',
-        'Llegar al máximo: %d cristales = <b>%d fragmentos</b>. Es una meta de largo plazo.' % (n_cristales, n_cristales * 9),
-        'Conviene repartir: cada cristal se nota, aunque sea medio corazón.'])))
-    st.append(PageBreak())
-
-    st += [Banner('DONDE SE CONSIGUEN', 'Fragmentos en cofres de estructuras', 'cofre', GOLD), Spacer(1, 8)]
-    st.append(P('Los <b>fragmentos de cristal de corazón</b> aparecen en los cofres de estas estructuras: de <b>0 a 4</b> fragmentos por cofre.'))
-    lugares = [('Mazmorras (cofres con generador de monstruos)', 'Mundo normal, bajo tierra'), ('Minas abandonadas (vagonetas con cofre)', 'Mundo normal, bajo tierra'),
-               ('Pirámides del desierto', 'Desiertos'), ('Templos de la jungla', 'Junglas'), ('Mansiones del bosque', 'Bosque oscuro, muy lejos'),
-               ('Tesoros enterrados', 'Playas, con mapa del tesoro'), ('Bastiones (3 tipos de cofre)', 'Nether'), ('Ciudades del End', 'End')]
-    filas = [[P('Estructura', 'th'), P('Dónde', 'th')]] + [[P('<b>%s</b>' % a, 'celn'), P(b, 'cel')] for a, b in lugares]
-    st += [tabla(filas, [280, AN - 280], GOLD), Spacer(1, 10)]
-    st.append(P('<b>Recetas</b> (se juntan en la mesa de trabajo):'))
-    st.append(tarjeta('Polvo → fragmento', 'Heart Crystal Shard', Receta(receta(ns, 'dust_to_shard')), ['9 polvos dan 1 fragmento.',
-                                                                                                    'El polvo es raro: casi todo se consigue ya como fragmento.']))
-    st.append(tarjeta('Fragmentos → cristal', 'Heart Crystal', Receta(receta(ns, 'shard_to_crystal')), ['9 fragmentos dan 1 cristal.',
-                                                                                                    'Clic derecho con el cristal en la mano para usarlo.']))
-    st.append(ficha('CONSEJOS', GRASS2, lista([
-        'Revisar <b>todos</b> los cofres de minas y mazmorras: es la fuente más común.',
-        'Los <b>bastiones</b> tienen varios cofres juntos: buena apuesta en el Nether.',
-        'Los fragmentos se pueden juntar entre amigos: 9 hacen un cristal para quien lo vaya a usar.'])))
-    st += [Spacer(1, 6), P('Valores tomados de la configuración del servidor y del mod Heart Crystals 1.0.0. Las texturas pertenecen a Mojang y al autor del mod.', 'pm')]
-    doc.build(st, canvasmaker=Pie)
+    construir(ruta, 'OR-GU-003', 'Guía de corazones de cristal', 'Aumento permanente de la vida máxima (Heart Crystals)',
+              [('Minecraft', 'Java Edition 1.20.1 con Fabric'), ('Mod', 'Heart Crystals 1.0.0'), ('Vida máxima', '%d corazones' % (maximo // 2))], cuerpo)
 
 
-# ================================================================== GUÍA DE ACCESORIOS ==================================================================
-# (id, nombre en el juego, qué hace, cómo se consigue). Ids comprobados contra las etiquetas de ranura de los mods instalados.
+# ================================================================== OR-GU-004 · ACCESORIOS ==================================================================
+# (id para el icono o None, nombre en el juego, efecto, obtención). Ids comprobados contra las etiquetas de ranura de los mods instalados.
 CATALOGO = [
-    ('MINECRAFT', 'Objetos normales que ahora se pueden llevar puestos', GRASS2, [
-        ('minecraft:elytra', 'Élitros', 'Planear. En la ranura de capa dejan libre el peto para la armadura.', 'Barcos de las ciudades del End.'),
-        ('minecraft:totem_of_undying', 'Tótem de la inmortalidad', 'Salva de morir una vez. Funciona desde la ranura de amuleto.', 'Evocadores (mansiones e invasiones).'),
-        ('minecraft:clock', 'Reloj', 'Muestra en pantalla la hora, el clima, la fase de la luna y la estación.', 'Mesa: 4 oro y 1 redstone.'),
-        ('minecraft:spyglass', 'Catalejo', 'Se usa con una tecla sin tenerlo en la mano.', 'Mesa: 2 cobre y 1 amatista.'),
-        ('minecraft:ender_chest', 'Cofre de ender', 'Se abre con una tecla, desde cualquier lugar.', 'Mesa: 8 obsidiana y 1 ojo de ender.'),
-        ('minecraft:shulker_box', 'Caja de shulker', 'Llevarla puesta y sacar cosas con una tecla.', 'Mesa: 2 caparazones de shulker y 1 cofre.'),
-        ('minecraft:arrow', 'Flechas', 'Ranura propia para flechas; se elige el tipo con una tecla.', 'Mesa o esqueletos.'),
+    ('Minecraft', 'Objetos normales que se pueden llevar puestos (Accessorify y Elytra Slot).', [
+        ('minecraft:elytra', 'Élitros', 'Planear. En la ranura de capa dejan libre el peto.', 'Barcos de las ciudades del End.'),
+        ('minecraft:totem_of_undying', 'Tótem de la inmortalidad', 'Evita la muerte una vez. Funciona desde la ranura de amuleto.', 'Evocadores (mansiones e invasiones).'),
+        ('minecraft:clock', 'Reloj', 'Muestra la hora, el clima, la fase lunar y la estación.', 'Mesa: 4 oro y 1 redstone.'),
+        ('minecraft:spyglass', 'Catalejo', 'Se usa con una tecla sin tenerlo en la mano.', 'Mesa: 2 cobre y 1 fragmento de amatista.'),
+        ('minecraft:ender_chest', 'Cofre de ender', 'Se abre con una tecla desde cualquier lugar.', 'Mesa: 8 obsidiana y 1 ojo de ender.'),
+        ('minecraft:shulker_box', 'Caja de shulker', 'Se lleva puesta y su contenido se usa con una tecla.', 'Mesa: 2 caparazones de shulker y 1 cofre.'),
+        ('minecraft:arrow', 'Flechas', 'Ranura propia; el tipo de flecha se elige con una tecla.', 'Mesa o esqueletos.'),
     ]),
-    ('TWILIGHT FOREST', 'Bosque Crepuscular', HexColor('#2e6b3a'), [
-        ('twilightforest:charm_of_life_1', 'Charm of Life I', 'Si se va a morir, salva con algo de vida. Se gasta.', 'Cofres del Bosque Crepuscular.'),
-        ('twilightforest:charm_of_life_2', 'Charm of Life II', 'Salva de morir con la vida completa. Se gasta.', 'Mesa: 4 Charm of Life I.'),
-        ('twilightforest:charm_of_keeping_1', 'Charm of Keeping I', 'Al morir se conserva la armadura. Se gasta.', 'Cofres del Bosque Crepuscular.'),
-        ('twilightforest:charm_of_keeping_2', 'Charm of Keeping II', 'Al morir se conserva la armadura y la barra rápida.', 'Mesa: 4 Charm of Keeping I.'),
+    ('Twilight Forest', 'Bosque Crepuscular.', [
+        ('twilightforest:charm_of_life_1', 'Charm of Life I', 'Evita la muerte y deja algo de vida. Se consume.', 'Cofres del Bosque Crepuscular.'),
+        ('twilightforest:charm_of_life_2', 'Charm of Life II', 'Evita la muerte y restaura toda la vida. Se consume.', 'Mesa: 4 Charm of Life I.'),
+        ('twilightforest:charm_of_keeping_1', 'Charm of Keeping I', 'Al morir se conserva la armadura. Se consume.', 'Cofres del Bosque Crepuscular.'),
+        ('twilightforest:charm_of_keeping_2', 'Charm of Keeping II', 'Al morir se conservan la armadura y la barra rápida.', 'Mesa: 4 Charm of Keeping I.'),
         ('twilightforest:charm_of_keeping_3', 'Charm of Keeping III', 'Al morir se conserva todo el inventario.', 'Mesa: 4 Charm of Keeping II.'),
-        (None, 'Trofeos de jefes', 'Solo de adorno en la cabeza: Naga, Lich, Minoshroom, Hydra, Knight Phantom, Ur-Ghast, Alpha Yeti, Snow Queen y Quest Ram.', 'Los sueltan los jefes; el del Quest Ram, al completar su misión.'),
-        (None, 'Firefly, Cicada, Moonworm', 'De adorno en la cabeza.', 'Se atrapan en el Bosque Crepuscular.'),
-        (None, 'Calaveras con vela', 'De adorno en la cabeza (zombi, esqueleto, wither, creeper, piglin y jugador).', 'Poner velas sobre una calavera.'),
+        (None, 'Trofeos', 'Decorativos, en la cabeza: Naga, Lich, Minoshroom, Hydra, Knight Phantom, Ur-Ghast, Alpha Yeti, Snow Queen y Quest Ram.', 'Jefes del Bosque Crepuscular; el del Quest Ram, al completar su misión.'),
+        (None, 'Firefly, Cicada y Moonworm', 'Decorativos, en la cabeza.', 'Se atrapan en el Bosque Crepuscular.'),
+        (None, 'Calaveras con vela', 'Decorativas, en la cabeza (zombi, esqueleto, wither, creeper, piglin y jugador).', 'Colocar velas sobre una calavera.'),
     ]),
-    ('AETHER', 'Tienen ranuras propias en la pantalla del Aether', HexColor('#4a8fc8'), [
-        ('aether:iron_gloves', 'Guantes (cuero, cota de malla, hierro, oro, diamante, netherita)', 'Completan el conjunto de armadura del mismo material.', 'Mesa: 2 lingotes o cuero. Netherita: mesa de herrería. Cota de malla: botín raro.'),
-        ('aether:zanite_gloves', 'Guantes de zanita y de gravitita', 'Completan su conjunto del Aether. Gravitita: saltos más altos con el conjunto.', 'Mesa con gemas de zanita o gravitita.'),
+    ('Aether', 'Tienen ranuras propias en la pantalla de accesorios del Aether.', [
+        ('aether:iron_gloves', 'Guantes de cuero, cota de malla, hierro, oro, diamante y netherita', 'Completan el conjunto de armadura del mismo material.', 'Mesa: 2 lingotes o 2 cuero. Netherita: mesa de herrería. Cota de malla: botín poco común.'),
+        ('aether:zanite_gloves', 'Guantes de zanita y de gravitita', 'Completan su conjunto. Gravitita: saltos más altos con el conjunto completo.', 'Mesa con gemas de zanita o placas de gravitita.'),
         ('aether:neptune_gloves', 'Guantes Neptuno', 'Conjunto Neptuno: caminar bajo el agua.', 'Mazmorras de plata.'),
-        ('aether:valkyrie_gloves', 'Guantes de Valquiria', 'Conjunto Valquiria: volar un rato.', 'Mazmorras de plata.'),
-        ('aether:phoenix_gloves', 'Guantes de Fénix', 'Conjunto Fénix. Mojados mucho tiempo se vuelven guantes de obsidiana.', 'Mazmorras doradas.'),
-        ('aether:zanite_ring', 'Anillo y colgante de zanita', 'Minar más rápido. Se gastan.', 'Mesa: 4 gemas de zanita.'),
-        ('aether:ice_ring', 'Anillo y colgante de hielo', 'Congelan el agua y la lava al caminar.', 'Congelar un anillo o colgante en el congelador del Aether.'),
-        ('aether:iron_ring', 'Anillos y colgantes de hierro y oro', 'De adorno.', 'Mesa: 4 lingotes (anillo); cuerda y 1 lingote (colgante).'),
-        ('aether:red_cape', 'Capas de colores', 'De adorno (roja, azul, amarilla, blanca).', 'Mesa: 6 lanas del color.'),
+        ('aether:valkyrie_gloves', 'Guantes de Valquiria', 'Conjunto Valquiria: vuelo temporal.', 'Mazmorras de plata.'),
+        ('aether:phoenix_gloves', 'Guantes de Fénix', 'Conjunto Fénix. Tras mucho tiempo en el agua se convierten en guantes de obsidiana.', 'Mazmorras doradas.'),
+        ('aether:zanite_ring', 'Anillo y colgante de zanita', 'Minar más rápido. Se desgastan.', 'Mesa: 4 gemas de zanita.'),
+        ('aether:ice_ring', 'Anillo y colgante de hielo', 'Congelan el agua y la lava al caminar sobre ellas.', 'Congelar un anillo o colgante en el congelador del Aether.'),
+        ('aether:iron_ring', 'Anillos y colgantes de hierro y oro', 'Decorativos.', 'Mesa: 4 lingotes (anillo); cuerda y 1 lingote (colgante).'),
+        ('aether:red_cape', 'Capas roja, azul, amarilla y blanca', 'Decorativas.', 'Mesa: 6 lanas del color.'),
         ('aether:agility_cape', 'Capa de agilidad', 'Subir bloques sin saltar.', 'Mazmorras de bronce y de plata.'),
-        ('aether:swet_cape', 'Capa de Swet', 'Los Swets se vuelven amigos y se pueden montar.', 'Mazmorras de bronce.'),
+        ('aether:swet_cape', 'Capa de Swet', 'Los Swets se vuelven amistosos y se pueden montar.', 'Mazmorras de bronce.'),
         ('aether:valkyrie_cape', 'Capa de Valquiria', 'Caída lenta.', 'Mazmorras de plata.'),
         ('aether:invisibility_cloak', 'Capa de invisibilidad', 'Invisibilidad total: los monstruos no ven al jugador.', 'Botín de mazmorras del Aether.'),
         ('aether:golden_feather', 'Pluma dorada', 'Caída lenta.', 'Mazmorras de plata.'),
         ('aether:iron_bubble', 'Burbuja de hierro', 'Respirar bajo el agua sin límite.', 'Botín común de mazmorras.'),
         ('aether:regeneration_stone', 'Piedra de regeneración', 'Regenera vida. Varias se suman.', 'Mazmorras de plata.'),
-        ('aether:shield_of_repulsion', 'Escudo de repulsión', 'Devuelve los proyectiles a quien los lanzó (estando quieto). Se desgasta.', 'Botín de mazmorras del Aether.'),
+        ('aether:shield_of_repulsion', 'Escudo de repulsión', 'Devuelve los proyectiles a quien los lanzó, con el jugador quieto. Se desgasta.', 'Botín de mazmorras del Aether.'),
     ]),
-    ('BOTANIA', 'Magia de flores; casi todos usan maná', HexColor('#3f9a4a'), [
-        ('botania:travel_belt', 'Cinto de transeúnte / Cinto del trotamundos', 'Correr más rápido y subir bloques sin saltar; el segundo, más.', 'Mesa con runas de Botania.'),
-        ('botania:speed_up_belt', "Planestrider's Sash", 'La velocidad sube mientras se corre.', 'Mesa con runas de Botania.'),
-        ('botania:knockback_belt', 'Faja tectónica', 'Los golpes ya no empujan.', 'Mesa con runas de Botania.'),
-        ('botania:cloud_pendant', 'Cirrus Amulet / Nimbus Amulet', 'Doble salto en el aire; el Nimbus, triple.', 'Mesa con runas de Botania.'),
-        ('botania:lava_pendant', 'Colgante piroclástico / carmesí', 'Inmunidad al fuego; el carmesí, también a la lava.', 'Mesa con runas de Botania.'),
+    ('Botania', 'Magia de flores. La mayoría usa maná de Botania.', [
+        ('botania:travel_belt', 'Cinto de transeúnte y Cinto del trotamundos', 'Más velocidad y subir bloques sin saltar; el segundo, en mayor medida.', 'Mesa con runas de Botania.'),
+        ('botania:speed_up_belt', "Planestrider's Sash", 'La velocidad aumenta mientras se corre.', 'Mesa con runas de Botania.'),
+        ('botania:knockback_belt', 'Faja tectónica', 'Anula el retroceso de los golpes.', 'Mesa con runas de Botania.'),
+        ('botania:cloud_pendant', 'Cirrus Amulet y Nimbus Amulet', 'Doble salto en el aire; el Nimbus, triple.', 'Mesa con runas de Botania.'),
+        ('botania:lava_pendant', 'Colgante piroclástico y colgante carmesí', 'Inmunidad al fuego; el carmesí, también a la lava.', 'Mesa con runas de Botania.'),
         ('botania:ice_pendant', 'Colgante de copo de nieve', 'Congela el agua al caminar sobre ella.', 'Mesa con runas de Botania.'),
-        ('botania:blood_pendant', 'Colgante de sangre corrupta', 'Lleva una poción de Botania y da su efecto sin parar, gastando maná.', 'Mesa con runas de Botania.'),
-        ('botania:third_eye', 'Third Eye', 'Hace brillar a los monstruos cercanos, incluso detrás de paredes.', 'Mesa con runas de Botania.'),
-        ('botania:diva_charm', 'Amuleto de la diva', 'Al golpear, a veces los monstruos se pelean entre ellos.', 'Mesa con materiales de Botania.'),
-        ('botania:goddess_charm', "Benevolent Goddess' Charm", 'Las explosiones cercanas no rompen bloques. Gasta maná.', 'Mesa con materiales de Botania.'),
-        ('botania:magnet_ring', 'Anillo de magnetización (y el gran anillo)', 'Atrae los objetos del suelo.', 'Mesa con materiales de Botania.'),
-        ('botania:mining_ring', 'Anillo del manto', 'Minar más rápido, gastando maná.', 'Mesa con materiales de Botania.'),
-        ('botania:reach_ring', 'Anillo de alcance lejano', 'Alcanzar bloques más lejos.', 'Mesa con materiales de Botania.'),
+        ('botania:blood_pendant', 'Colgante de sangre corrupta', 'Aplica sin interrupción el efecto de una poción de Botania, con maná.', 'Mesa con runas de Botania.'),
+        ('botania:third_eye', 'Third Eye', 'Resalta a los monstruos cercanos, incluso a través de paredes.', 'Mesa con runas de Botania.'),
+        ('botania:diva_charm', 'Amuleto de la diva', 'Al golpear, a veces los monstruos se atacan entre sí.', 'Mesa con materiales de Botania.'),
+        ('botania:goddess_charm', "Benevolent Goddess' Charm", 'Las explosiones cercanas no destruyen bloques. Usa maná.', 'Mesa con materiales de Botania.'),
+        ('botania:magnet_ring', 'Anillo de magnetización y gran anillo', 'Atrae los objetos del suelo.', 'Mesa con materiales de Botania.'),
+        ('botania:mining_ring', 'Anillo del manto', 'Minar más rápido, con maná.', 'Mesa con materiales de Botania.'),
+        ('botania:reach_ring', 'Anillo de alcance lejano', 'Mayor alcance para colocar y romper bloques.', 'Mesa con materiales de Botania.'),
         ('botania:water_ring', 'Anillo de cordado', 'Respirar, ver y nadar mejor bajo el agua.', 'Mesa con materiales de Botania.'),
-        ('botania:swap_ring', 'Anillo de corrección', 'Cambia sola a la herramienta correcta.', 'Mesa con materiales de Botania.'),
-        ('botania:dodge_ring', 'Ring of Dexterous Motion', 'Esquivar con doble toque a un lado.', 'Mesa con materiales de Botania.'),
-        ('botania:aura_ring', 'Sortija de aura (y superior)', 'Genera maná poco a poco.', 'Mesa con materiales de Botania.'),
-        ('botania:mana_ring', 'Sortija de maná (y superior)', 'Guarda maná para las herramientas.', 'Mesa con materiales de Botania.'),
-        ('botania:pixie_ring', 'Anillo de la Gran Hada', 'Con armadura de elementium salen más hadas que atacan.', 'Mesa con materiales de Botania.'),
-        ('botania:holy_cloak', 'Manto de la Virtud / del Pecado / Cloak of Balance', 'A veces anulan un golpe: curan, dañan o queman a los enemigos.', 'Mesa con materiales de Botania.'),
-        ('botania:invisibility_cloak', 'Invisibility Cloak', 'Invisibilidad, gastando maná.', 'Mesa con materiales de Botania.'),
-        ('botania:flight_tiara', 'Tiara de los Flügel', 'Volar como en creativo, gastando maná.', 'Mesa con materiales avanzados de Botania.'),
+        ('botania:swap_ring', 'Anillo de corrección', 'Cambia automáticamente a la herramienta adecuada.', 'Mesa con materiales de Botania.'),
+        ('botania:dodge_ring', 'Ring of Dexterous Motion', 'Esquivar con doble pulsación lateral.', 'Mesa con materiales de Botania.'),
+        ('botania:aura_ring', 'Sortija de aura y sortija superior', 'Genera maná de forma gradual.', 'Mesa con materiales de Botania.'),
+        ('botania:mana_ring', 'Sortija de maná y sortija superior', 'Almacena maná para las herramientas.', 'Mesa con materiales de Botania.'),
+        ('botania:pixie_ring', 'Anillo de la Gran Hada', 'Con armadura de elementium aparecen más hadas que atacan.', 'Mesa con materiales de Botania.'),
+        ('botania:holy_cloak', 'Manto de la Virtud, Manto del Pecado y Cloak of Balance', 'A veces anulan un golpe; además curan, dañan o queman a los enemigos.', 'Mesa con materiales de Botania.'),
+        ('botania:invisibility_cloak', 'Invisibility Cloak', 'Invisibilidad, con maná.', 'Mesa con materiales de Botania.'),
+        ('botania:flight_tiara', 'Tiara de los Flügel', 'Vuelo como en modo creativo, con maná.', 'Mesa con materiales avanzados de Botania.'),
         ('botania:monocle', 'Monóculo de manavidente', 'Muestra el maná de los bloques de Botania.', 'Mesa con materiales de Botania.'),
-        ('botania:itemfinder', 'El Espectador', 'Resalta en el mundo los bloques u objetos iguales al que se tiene en la mano.', 'Mesa con materiales de Botania.'),
-        ('botania:tiny_planet', 'Planeta diminuto', 'Hace girar las ráfagas de maná alrededor del jugador.', 'Mesa con materiales de Botania.'),
-        ('botania:odin_ring', 'Anillos de Odín, Thor y Loki', 'Odín: vida extra y protección contra fuego y ahogo. Thor y Loki: mejoran herramientas de Botania.', 'Los suelta el Guardián de Gaia.'),
-        ('botania:cosmetic_cat_ears', '33 adornos cosméticos', 'Orejas de gato, gafas, máscaras, cuernos y más. Solo de adorno.', 'Mesa con pétalos de Botania.'),
+        ('botania:itemfinder', 'El Espectador', 'Resalta los bloques y objetos iguales al que se tiene en la mano.', 'Mesa con materiales de Botania.'),
+        ('botania:tiny_planet', 'Planeta diminuto', 'Hace orbitar las ráfagas de maná alrededor del jugador.', 'Mesa con materiales de Botania.'),
+        ('botania:odin_ring', 'Anillos de Odín, Thor y Loki', 'Odín: vida extra y protección contra fuego y ahogamiento. Thor y Loki: potencian herramientas de Botania.', 'Recompensa del Guardián de Gaia.'),
+        ('botania:cosmetic_cat_ears', '33 accesorios cosméticos', 'Orejas de gato, gafas, máscaras, cuernos y otros. Solo decorativos.', 'Mesa con pétalos de Botania.'),
     ]),
-    ('OTROS MODS', 'Útiles para cualquier jugador', DARK2, [
-        ('supplementaries:quiver', 'Carcaj', 'Guarda varias pilas de flechas en la ranura de cinturón.', 'Algunos esqueletos lo traen; cofres de mazmorras y mansiones.'),
-        ('supplementaries:key', 'Llave / Heavy Key', 'Abre cajas fuertes y puertas cerradas con llave.', 'Mesa: 1 oro y 2 pepitas. Heavy Key: llave + chatarra de netherita.'),
-        ('xp_storage_trinkets:xp_saver', 'XP Saver', 'Al morir guarda la mitad de la experiencia en un libro de experiencia del inventario. Se rompe al usarse.', 'Mesa: 3 cuerdas y lapislázuli cristalizado.'),
-        ('xp_storage_trinkets:xp_conduit', 'XP Conduit', 'Manda la experiencia que se recoge a un libro de experiencia del inventario.', 'Mesa: 3 cobre y lapislázuli cristalizado.'),
-        ('voidtotem:totem_of_void_undying', 'Totem of Void Undying', 'Salva de morir al caer al vacío.', 'Mesa: tótem, 2 ojos de ender, 2 frutas coral, 2 lapislázuli.'),
-        ('fwaystones:void_totem', 'Void Totem', 'Si se muere, lleva al waystone vinculado.', 'Mesa: tótem + Local Void.'),
-        ('friendsandfoes:totem_of_freezing', 'Tótem de Congelación', 'Al salvar de morir, congela a los enemigos cercanos.', 'Lo suelta el Iceologer.'),
-        ('friendsandfoes:totem_of_illusion', 'Tótem de Ilusión', 'Al salvar de morir, crea copias del jugador que confunden a los enemigos.', 'Lo suelta el Ilusionista.'),
+    ('Otros mods', 'Accesorios útiles para cualquier jugador.', [
+        ('supplementaries:quiver', 'Carcaj', 'Guarda varias pilas de flechas en la ranura de cinturón.', 'Lo llevan algunos esqueletos; cofres de mazmorras y mansiones.'),
+        ('supplementaries:key', 'Llave y Heavy Key', 'Abren cajas fuertes y puertas cerradas con llave.', 'Mesa: 1 oro y 2 pepitas. Heavy Key: llave y chatarra de netherita.'),
+        ('xp_storage_trinkets:xp_saver', 'XP Saver', 'Al morir guarda la mitad de la experiencia en un libro de experiencia del inventario. Se consume.', 'Mesa: 3 cuerdas y lapislázuli cristalizado.'),
+        ('xp_storage_trinkets:xp_conduit', 'XP Conduit', 'Envía la experiencia recogida a un libro de experiencia del inventario.', 'Mesa: 3 cobre y lapislázuli cristalizado.'),
+        ('voidtotem:totem_of_void_undying', 'Totem of Void Undying', 'Evita la muerte por caída al vacío.', 'Mesa: tótem, 2 ojos de ender, 2 frutas coral y 2 lapislázuli.'),
+        ('fwaystones:void_totem', 'Void Totem', 'Al morir, lleva al waystone vinculado.', 'Mesa: tótem y Local Void.'),
+        ('friendsandfoes:totem_of_freezing', 'Tótem de Congelación', 'Al evitar la muerte, congela a los enemigos cercanos.', 'Lo suelta el Iceologer.'),
+        ('friendsandfoes:totem_of_illusion', 'Tótem de Ilusión', 'Al evitar la muerte, crea copias del jugador que confunden a los enemigos.', 'Lo suelta el Ilusionista.'),
         ('frostiful:frostology_cloak', 'Cloak of Frostology', 'Inmunidad al frío del invierno.', 'Lo suelta el Frostologer.'),
-        ('the_bumblezone:flower_headwear', 'Tocado de Flores', 'Las abejas creen que es una flor; evita la ira en los laberintos de abejas.', 'Mesa: casco de cuero y 8 flores.'),
-        ('toms_storage:ts.adv_wireless_terminal', 'Advanced Wireless Terminal', 'Abre el almacén de Tom\'s Storage desde lejos con una tecla.', 'Mesa de herrería: terminal inalámbrica + netherita.'),
-        ('betterend:elytra_armored', 'Elytra Blindada / de Cristalite', 'Élitros con protección.', 'BetterEnd: mesa de herrería con aeternium; infusión.'),
-        ('winterly:red_scarf', 'Bufandas y gorros de Santa', 'De adorno (5 bufandas y 2 gorros).', 'Mesa: lana de colores.'),
-        ('hybrid-aquatic:eel_scarf', 'Adornos acuáticos', 'Eel Scarf, Manglerfish Fin y Lure, Moon Jellyfish Hat y peluches de tiburón. Solo de adorno.', 'Los sueltan criaturas marinas.'),
+        ('the_bumblezone:flower_headwear', 'Tocado de Flores', 'Las abejas lo confunden con una flor; evita la ira en los laberintos de abejas.', 'Mesa: casco de cuero y 8 flores.'),
+        ('toms_storage:ts.adv_wireless_terminal', 'Advanced Wireless Terminal', "Abre el almacén de Tom's Storage a distancia con una tecla.", 'Mesa de herrería: terminal inalámbrica y netherita.'),
+        ('betterend:elytra_armored', 'Elytra Blindada y Elytra de Cristalite', 'Élitros con protección.', 'BetterEnd: mesa de herrería con aeternium; infusión.'),
+        ('winterly:red_scarf', 'Bufandas y gorros de Santa', 'Decorativos (5 bufandas y 2 gorros).', 'Mesa: lana de colores.'),
+        ('hybrid-aquatic:eel_scarf', 'Accesorios acuáticos', 'Eel Scarf, Manglerfish Fin y Lure, Moon Jellyfish Hat y peluches de tiburón. Decorativos.', 'Los sueltan criaturas marinas.'),
     ]),
 ]
 
 
 def accesorios(ruta):
-    mythic = config_json_txt('mythic-charms-config.json5')
+    mythic = config_txt('mythic-charms-config.json5')
     simples = re.findall(r'"Charm(?!Combination)\w+Enabled":\s*(true|false)', mythic)  # los combos dependen de los simples
     charms_apagados = bool(simples) and 'true' not in simples
+    total = sum(len(x[2]) for x in CATALOGO)
 
-    def portada(c, doc):
-        portada_comun(c, [('ACCESORIOS', GOLD), ('TODOS', white)], [HexColor('#8a3fd1'), HexColor('#9b55e0'), HexColor('#7a30c0')],
-                      'Ranuras, cómo equiparlos y catálogo completo', 'Otero Realm  ·  Minecraft Java 1.20.1  ·  Accessories y Trinkets',
-                      [('botania:cloud_pendant', 'Collares', 'saltos y defensa'), ('botania:magnet_ring', 'Anillos', 'imán, alcance, minar'),
-                       ('aether:agility_cape', 'Capas', 'planear y más'), ('twilightforest:charm_of_life_1', 'Amuletos', 'salvan de morir')])
+    def cuerpo():
+        f = [P('1. Introducción', 'h1'),
+             P('1.1 Objetivo', 'h2'),
+             P('Este documento explica cómo equipar los <b>accesorios</b> en el servidor <b>Otero Realm Java Edition 2026</b> y reúne en un catálogo '
+               'todos los accesorios instalados, con su efecto y su forma de obtención.'),
+             P('1.2 Qué es un accesorio', 'h2'),
+             P('Es un objeto que se lleva puesto en una ranura adicional a la armadura: anillos, collares, capas, cinturones, amuletos y adornos. '
+               'Su efecto se mantiene mientras está equipado, sin ocupar la armadura ni la mano.'),
+             P('2. Cómo equipar un accesorio', 'h1'),
+             P('2.1 Forma rápida', 'h2'),
+             pasos(['Tome el accesorio en la mano.', 'Haga <b>clic derecho sin agacharse</b>. El accesorio se coloca solo en su ranura.']),
+             P('2.2 Forma manual', 'h2'),
+             pasos(['Abra el inventario con <b>E</b>.', 'Pulse el <b>botón pequeño junto al personaje</b>. Se abre la pantalla de accesorios.',
+                    'Arrastre el accesorio a su ranura. Para quitarlo, sáquelo de la misma ranura.']),
+             Spacer(1, 4),
+             aviso('PRECAUCIÓN', 'Los accesorios <b>se pierden al morir</b> como el resto del inventario, salvo que se lleve un <b>Charm of Keeping III</b> (apartado 4.2).'),
+             P('3. Ranuras', 'h1'),
+             P('Cada accesorio solo entra en la ranura que le corresponde.')]
+        f += tabla(['Ranura', 'Accesorios que admite'], [
+            ['Cabeza', 'Sombreros y adornos de cara: cosméticos, trofeos, monóculo, tiara.'],
+            ['Cuello', 'Collares y colgantes.'],
+            ['Espalda', 'Capas y élitros.'],
+            ['Manos', 'Dos anillos.'],
+            ['Cintura', 'Cinturón, llave y carcaj.'],
+            ['Amuleto', 'Tótems.'],
+            ['Aether', 'Ranuras propias: guantes, dos anillos, colgante, capa, escudo y dos de uso variado.'],
+            ['Objetos normales', 'Reloj, catalejo, cofre de ender, caja de shulker y flechas tienen ranura propia.']], [AN * .25, AN * .75])
+        if charms_apagados:
+            f.append(aviso('AVISO', 'Los <b>42 amuletos de Mythic Charms</b> (Fragile Charm, Unbreakable Charm y Anillo de Resonancia) están <b>desactivados en el servidor</b>: '
+                                    'se pueden equipar, pero no producen ningún efecto.'))
+        f += [P('4. Catálogo', 'h1'),
+              P('El catálogo reúne los %d grupos de accesorios instalados, ordenados por mod. Cuando varios objetos tienen el mismo efecto, comparten fila. '
+                'Los nombres son los que aparecen en el juego.' % total)]
+        for n, (mod, desc, filas) in enumerate(CATALOGO, 1):
+            f += [P('4.%d %s' % (n, mod), 'h2'), P(desc, 'tab'), Spacer(1, 4)]
+            f += tabla_iconos(['', 'Accesorio', 'Efecto', 'Obtención'], [list(x) for x in filas], [28, AN * .29, AN * .37, AN * .34 - 28])
+        f += [P('5. Solución de problemas', 'h1')]
+        f += tabla(['Síntoma', 'Causa probable', 'Acción correctiva'], [
+            ['El accesorio no se coloca con clic derecho', 'El jugador está agachado, o la ranura está ocupada.', 'Use la forma manual (apartado 2.2).'],
+            ['No se encuentra la ranura', 'Es una ranura del Aether o de un objeto normal.', 'Revise la tabla del apartado 3.'],
+            ['Un amuleto de Mythic Charms no hace nada', 'Están desactivados en el servidor.', 'Ninguna; es el comportamiento esperado.'],
+            ['Se perdieron los accesorios al morir', 'Se sueltan como el resto del inventario.', 'Recójalos en el lugar de la muerte o use un Charm of Keeping III.']],
+            [AN * .32, AN * .32, AN * .36])
+        f += [P('Lista tomada de las ranuras de accesorio de los mods instalados en el servidor (Accessories, Trinkets, Accessorify y cada mod). '
+                'Las texturas pertenecen a Mojang y a los autores de cada mod.', 'cap')]
+        f += versiones('Edición inicial.')
+        return f
 
-    doc, Pie = documento(ruta, 'Guía de accesorios', 'Guía de accesorios', portada)
-    st = [Spacer(1, 1), PageBreak()]
-    st += [Banner('COMO SE USAN', 'Ranuras extra además de la armadura', 'libro', PURP), Spacer(1, 8)]
-    st.append(P('Los <b>accesorios</b> son objetos que se llevan puestos en ranuras extra: anillos, collares, capas, cinturones, amuletos y adornos. '
-                'Dan su efecto mientras están puestos, sin ocupar la armadura ni la mano.'))
-    st.append(pasos([
-        '<b>Forma rápida:</b> con el accesorio en la mano, hacer <b>clic derecho sin agacharse</b>. Se pone solo en su ranura.',
-        '<b>Forma manual:</b> abrir el inventario con <b>E</b> y pulsar el <b>botón pequeño junto al personaje</b>. Se abre la pantalla de accesorios; arrastrar el objeto a su ranura.',
-        'Para quitarlo: abrir la misma pantalla y sacarlo de su ranura.']))
-    st.append(Spacer(1, 8))
-    ranuras = [('Cabeza', 'Sombrero y cara: adornos, trofeos, monóculo, tiara.'), ('Cuello', 'Collares y colgantes: saltos, fuego, ojo.'),
-               ('Espalda', 'Capas y élitros.'), ('Manos', 'Dos anillos.'), ('Cintura', 'Cinturón, llave y carcaj.'),
-               ('Amuleto', 'Tótems: salvan de morir.'), ('Aether', 'Ranuras propias: guantes, 2 anillos, colgante, capa, escudo y 2 más.'),
-               ('Vanilla', 'Reloj, catalejo, cofre de ender, caja de shulker y flechas tienen ranura propia.')]
-    filas = [[P('Ranura', 'th'), P('Qué va ahí', 'th')]] + [[P('<b>%s</b>' % a, 'celn'), P(b, 'cel')] for a, b in ranuras]
-    st += [tabla(filas, [90, AN - 90], PURP), Spacer(1, 8)]
-    st.append(ficha('IMPORTANTE', RED, lista([
-        'Solo se puede poner un objeto en la ranura que le toca: un anillo no entra en la ranura de capa.',
-        'Si un accesorio no se pone con clic derecho, probar la forma manual.',
-        'Los accesorios <b>se caen al morir</b> como el resto del inventario, salvo con un Charm of Keeping III.'] +
-        (['Los <b>42 amuletos de Mythic Charms</b> (Fragile/Unbreakable Charm y Anillo de Resonancia) <b>están apagados en el servidor</b>: se pueden poner pero no hacen nada.']
-         if charms_apagados else []))))
-    st.append(PageBreak())
-
-    st += [Banner('CATALOGO', 'Todos los accesorios del servidor', 'cofre', GOLD), Spacer(1, 4)]
-    st.append(P('Agrupados por mod. Cuando varios objetos hacen lo mismo, van en una sola fila. Los nombres son los que se ven en el juego.', 'pm'))
-    for titulo, sub, color, filas_cat in CATALOGO:
-        cab = [[P('', 'th'), P('<b>%s</b> · <font size="7.5">%s</font>' % (titulo, sub), 'th'), P('Qué hace', 'th'), P('Cómo se consigue', 'th')]]
-        cuerpo = [[Ico(i), P('<b>%s</b>' % n, 'celn'), P(e, 'cel'), P(o, 'cel')] for i, n, e, o in filas_cat]
-        st += [CondPageBreak(120), tabla(cab + cuerpo, [28, 150, 175, AN - 353], color), Spacer(1, 10)]
-    st += [Spacer(1, 4), P('Lista tomada de las ranuras de accesorio de los mods instalados en el servidor (Accessories, Trinkets, Accessorify y cada mod). '
-                           'Las texturas pertenecen a Mojang y a los autores de cada mod.', 'pm')]
-    doc.build(st, canvasmaker=Pie)
-
-
-def config_json_txt(nombre):
-    with open(os.path.join(CONFIG, nombre), encoding='utf-8') as f:
-        return f.read()
+    construir(ruta, 'OR-GU-004', 'Guía de accesorios', 'Equipamiento y catálogo de accesorios del servidor',
+              [('Minecraft', 'Java Edition 1.20.1 con Fabric'), ('Sistemas', 'Accessories, Trinkets y Accessorify')], cuerpo)
 
 
 if __name__ == '__main__':
