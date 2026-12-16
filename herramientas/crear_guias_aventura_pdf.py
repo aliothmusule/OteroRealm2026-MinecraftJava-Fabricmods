@@ -31,7 +31,9 @@ from crear_guia_pdf import BLUE, BOT, INK, LINE, LOGO, MUTE, MX, NAVY, SOFT, TEA
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = letter
 AN = W - 2 * MX
-FECHA, VERSION = '15 de diciembre de 2026', '1.0'
+FECHA_INICIAL = '15 de diciembre de 2026'
+FECHA, VERSION = FECHA_INICIAL, '1.0'
+CAMBIO_CORAZONES = ('1.1', '16 de diciembre de 2026', 'Recetas de 4 piezas (2×2) en lugar de 9.')
 CACHE = os.path.join(RAIZ, 'herramientas', '.cache', 'texturas')
 URL_MC = 'https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.20.1/assets/minecraft/textures/'
 AVIONES_JAR = 'immersive_aircraft-1.5.0+1.20.1-fabric.jar'
@@ -70,7 +72,23 @@ def leer(ruta):
 
 
 def receta(ns, nombre):
-    return json.loads(leer('data/%s/recipes/%s.json' % (ns, nombre)))
+    """Receta vigente: la de un datapack global de Paxi si la reemplaza, si no la del .jar."""
+    ruta = 'data/%s/recipes/%s.json' % (ns, nombre)
+    paxi = os.path.join(CONFIG, 'paxi', 'datapacks')
+    if os.path.isdir(paxi):
+        for zp in sorted(os.listdir(paxi)):
+            if zp.endswith('.zip'):
+                with zipfile.ZipFile(os.path.join(paxi, zp)) as z:
+                    if ruta in z.namelist():
+                        return json.loads(z.read(ruta))
+    return json.loads(leer(ruta))
+
+
+def piezas(r):
+    """Número de objetos que pide una receta."""
+    if 'pattern' in r:
+        return sum(len(f.replace(' ', '')) for f in r['pattern'])
+    return len(r['ingredients'])
 
 
 def config_txt(nombre):
@@ -301,8 +319,10 @@ def tabla_iconos(cab, filas, anchos):
     return [t, Spacer(1, 10)]
 
 
-def versiones(desc):
-    return [P('Anexo. Control de versiones', 'h2')] + tabla(['Versión', 'Fecha', 'Descripción'], [[VERSION, FECHA, desc]], [AN * .15, AN * .30, AN * .55])
+def versiones(desc, *cambios):
+    """cambios: (versión, fecha, descripción) posteriores a la edición inicial; la última fija la versión del documento."""
+    filas = [['1.0', FECHA_INICIAL, desc]] + [list(c) for c in cambios]
+    return [P('Anexo. Control de versiones', 'h2')] + tabla(['Versión', 'Fecha', 'Descripción'], filas, [AN * .15, AN * .30, AN * .55])
 
 
 def leer_recetas():
@@ -495,6 +515,10 @@ def corazones(ruta):
     inicio, maximo, paso = cfg['starterLife'], cfg['maxLife'], cfg['lifeIncrement']
     n_cristales = (maximo - inicio) // paso
     ns = 'heart_crystals'
+    r_frag, r_crist = receta(ns, 'dust_to_shard'), receta(ns, 'shard_to_crystal')
+    n_polvo, n_frag = piezas(r_frag), piezas(r_crist)
+    chica = all(len(r.get('pattern', [])) <= 2 and all(len(x) <= 2 for x in r.get('pattern', [])) for r in (r_frag, r_crist))
+    sin_mesa = ['Cabe en la cuadrícula 2×2 del inventario: no hace falta mesa de trabajo.'] if chica else []
     por_cristal = 'medio corazón (1 punto de vida)' if paso == 1 else ('%g corazones' % (paso / 2) if paso != 2 else '1 corazón')
 
     def cuerpo():
@@ -510,7 +534,7 @@ def corazones(ruta):
             ['Vida inicial', '%d corazones' % (inicio // 2)],
             ['Aumento por cristal', por_cristal],
             ['Vida máxima', '<b>%d corazones</b>' % (maximo // 2)],
-            ['Cristales necesarios para el máximo', '%d cristales (%d fragmentos)' % (n_cristales, n_cristales * 9)],
+            ['Cristales necesarios para el máximo', '%d cristales (%d fragmentos)' % (n_cristales, n_cristales * n_frag)],
             ['Al morir', 'Se conserva toda la vida ganada.' if not cfg['resetOnDeath'] and not cfg['lifeLostOnDeath'] else 'Se pierde parte de la vida ganada.'],
             ['Al alcanzar el límite', 'El juego muestra <i>Heart limit reached</i>.']], [AN * .42, AN * .58])
         f += [KeepTogether([Corazones(inicio // 2, maximo // 2), Spacer(1, 4),
@@ -526,21 +550,26 @@ def corazones(ruta):
             ['Mansiones del bosque', 'Bosque oscuro, a gran distancia'], ['Tesoros enterrados', 'Playas, con mapa del tesoro'],
             ['Bastiones (tres tipos de cofre)', 'Nether'], ['Ciudades del End', 'End']], [AN * .55, AN * .45])
         f += [P('3.2 Recetas', 'h2'), leer_recetas(),
-              ficha_receta('3.3 Fragmentos a partir de polvo', 'Heart Crystal Shard', Receta(receta(ns, 'dust_to_shard')),
-                           ['9 polvos de cristal dan 1 fragmento.', 'El polvo es poco común: casi siempre se obtiene directamente el fragmento.']),
-              ficha_receta('3.4 Cristal a partir de fragmentos', 'Heart Crystal', Receta(receta(ns, 'shard_to_crystal')),
-                           ['9 fragmentos dan 1 cristal.', 'Para usarlo, haga clic derecho con el cristal en la mano.']),
+              ficha_receta('3.3 Fragmentos a partir de polvo', 'Heart Crystal Shard', Receta(r_frag),
+                           ['%d polvos de cristal dan 1 fragmento.' % n_polvo, 'El polvo es poco común: casi siempre se obtiene directamente el fragmento.'] + sin_mesa),
+              ficha_receta('3.4 Cristal a partir de fragmentos', 'Heart Crystal', Receta(r_crist),
+                           ['%d fragmentos dan 1 cristal.' % n_frag, 'Para usarlo, haga clic derecho con el cristal en la mano.'] + sin_mesa),
               P('4. Recomendaciones', 'h1'),
               pasos(['Revise <b>todos</b> los cofres de minas abandonadas y mazmorras: son la fuente más frecuente.',
                      'En el Nether, los <b>bastiones</b> reúnen varios cofres en un mismo lugar.',
-                     'Los fragmentos se pueden reunir entre varios jugadores: 9 forman un cristal para quien lo vaya a usar.']),
+                     'Los fragmentos se pueden reunir entre varios jugadores: %d forman un cristal para quien lo vaya a usar.' % n_frag]),
               Spacer(1, 6),
               P('Valores tomados de la configuración del servidor y del mod Heart Crystals 1.0.0. Las texturas pertenecen a Mojang y al autor del mod.', 'cap')]
-        f += versiones('Edición inicial.')
+        f += versiones('Edición inicial.', CAMBIO_CORAZONES)
         return f
 
-    construir(ruta, 'OR-GU-003', 'Guía de corazones de cristal', 'Aumento permanente de la vida máxima (Heart Crystals)',
-              [('Minecraft', 'Java Edition 1.20.1 con Fabric'), ('Mod', 'Heart Crystals 1.0.0'), ('Vida máxima', '%d corazones' % (maximo // 2))], cuerpo)
+    global FECHA, VERSION
+    VERSION, FECHA = CAMBIO_CORAZONES[0], CAMBIO_CORAZONES[1]
+    try:
+        construir(ruta, 'OR-GU-003', 'Guía de corazones de cristal', 'Aumento permanente de la vida máxima (Heart Crystals)',
+                  [('Minecraft', 'Java Edition 1.20.1 con Fabric'), ('Mod', 'Heart Crystals 1.0.0'), ('Vida máxima', '%d corazones' % (maximo // 2))], cuerpo)
+    finally:
+        VERSION, FECHA = '1.0', FECHA_INICIAL
 
 
 # ================================================================== OR-GU-004 · ACCESORIOS ==================================================================
